@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Batalla Física · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0a1628; color: #e0f2fe; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 0.8rem 0.9rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+    .top a { color: #7dd3fc; font-weight: 600; text-decoration: none; }
+    h1 {
+      text-align: center; font-size: 1.45rem; margin: 0.2rem 0 0.6rem;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hud {
+      display: flex; justify-content: space-between; gap: 0.4rem; flex-wrap: wrap;
+      margin-bottom: 0.7rem; font-weight: 700; font-size: 0.9rem;
+    }
+    .hud span {
+      background: #0c4a6e; border: 1px solid #0284c7; padding: 0.3rem 0.65rem;
+      border-radius: 8px;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+      margin: 0 auto 1rem; max-width: 360px;
+    }
+    .cell {
+      aspect-ratio: 1; border-radius: 6px; border: 2px solid #0369a1;
+      background: #0c4a6e; cursor: pointer; font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: 0.15s; color: white; font-weight: 700; padding: 0;
+    }
+    .cell:hover:not(:disabled) { background: #075985; border-color: #38bdf8; }
+    .cell:disabled { cursor: default; opacity: 0.95; }
+    .cell.miss { background: #1e293b; border-color: #475569; }
+    .cell.hit { background: #b91c1c; border-color: #f87171; }
+    .cell.sunk { background: #7f1d1d; border-color: #fbbf24; }
+    .legend { display: flex; gap: 0.8rem; justify-content: center; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.8rem; flex-wrap: wrap; }
+    .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 3px; }
+    .msg {
+      text-align: center; min-height: 1.4rem; font-weight: 700; margin-bottom: 0.6rem;
+      color: #7dd3fc;
+    }
+    .msg.hit { color: #fca5a5; }
+    .msg.miss { color: #94a3b8; }
+    .msg.sunk { color: #fde68a; }
+
+    /* Modal pregunta */
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px;
+      padding: 1.2rem; max-width: 400px; width: 100%;
+    }
+    .modal h3 { margin: 0 0 0.5rem; color: #7dd3fc; font-size: 1rem; }
+    .modal p { margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
+    .q-opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.45rem;
+      padding: 0.7rem 0.9rem; border-radius: 10px; border: 2px solid #1e3a5f;
+      background: #0c4a6e; color: white; font-size: 0.98rem; cursor: pointer; font-weight: 500;
+    }
+    .q-opt:hover:not(:disabled) { border-color: #38bdf8; }
+    .q-opt.ok { border-color: #10b981; background: #064e3b; }
+    .q-opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .q-fb { margin-top: 0.6rem; font-weight: 700; font-size: 0.95rem; min-height: 1.2rem; }
+
+    .start, .end {
+      text-align: center; background: #0c4a6e; border-radius: 16px;
+      padding: 1.5rem 1rem; border: 2px solid #0284c7;
+    }
+    .btn {
+      background: linear-gradient(90deg, #0284c7, #7c3aed); color: white;
+      border: none; padding: 0.8rem 1.4rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 1rem; margin: 0.3rem;
+    }
+    .ships-info { font-size: 0.85rem; color: #94a3b8; margin: 0.8rem 0; }
+    .author { color: #64748b; font-size: 0.8rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#7dd3fc">🌊 Batalla Física</span>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.5rem">🚢</div>
+      <h1>Batalla submarina</h1>
+      <p style="color:#7dd3fc">Para disparar debes responder bien una pregunta de física</p>
+      <p class="ships-info">Tablero 6×6 · 4 barcos enemigos · Hundirlos todos</p>
+      <button class="btn" onclick="startBattle()">¡Comenzar batalla!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <div class="hud">
+        <span id="shots">Disparos: 0</span>
+        <span id="hits">Aciertos: 0</span>
+        <span id="shipsLeft">Barcos: 4</span>
+      </div>
+      <div class="msg" id="msg">Elige una casilla para atacar</div>
+      <div class="legend">
+        <span><i style="background:#0c4a6e;border:1px solid #0284c7"></i> Agua</span>
+        <span><i style="background:#1e293b"></i> Fallo</span>
+        <span><i style="background:#b91c1c"></i> Tocado</span>
+        <span><i style="background:#7f1d1d;border:1px solid #fbbf24"></i> Hundido</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div id="endScreen" class="end" style="display:none">
+      <div style="font-size:2.5rem" id="endEmoji">🏆</div>
+      <h1 id="endTitle">¡Victoria!</h1>
+      <p id="endMsg" style="color:#7dd3fc"></p>
+      <button class="btn" onclick="location.reload()">Nueva batalla</button>
+      <br />
+      <a href="juegos.html" style="color:#7dd3fc;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h3>⚡ Responde para disparar</h3>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <script>
+    const SIZE = 6;
+    const SHIP_SIZES = [3, 3, 2, 2]; // 4 ships
+
+    const QUESTIONS = [
+      { q: 'F = m·a es la…', opts: ['1ª ley', '2ª ley de Newton', '3ª ley', 'Ley de Ohm'], ok: 1 },
+      { q: 'Unidad de fuerza en el SI:', opts: ['Joule', 'Newton', 'Watt', 'Pascal'], ok: 1 },
+      { q: 'Si F_R = 0, el cuerpo…', opts: ['Siempre acelera', 'Está en equilibrio', 'Desaparece', 'Cambia de masa'], ok: 1 },
+      { q: 'Peso de 10 kg (g=9.8) ≈', opts: ['10 N', '98 N', '1 N', '9.8 kg'], ok: 1 },
+      { q: 'E_c = ½mv² es energía…', opts: ['Potencial', 'Cinética', 'Térmica solo', 'Eléctrica'], ok: 1 },
+      { q: 'En MRU la aceleración es…', opts: ['9.8', 'Constante ≠ 0', 'Cero', 'Infinita'], ok: 2 },
+      { q: 'Acción y reacción es la…', opts: ['1ª ley', '2ª ley', '3ª ley', 'Ley de Pascal'], ok: 2 },
+      { q: 'P = F/A es la…', opts: ['Presión', 'Potencia', 'Densidad', 'Rapidez'], ok: 0 },
+      { q: 'V = I·R es la ley de…', opts: ['Newton', 'Ohm', 'Faraday', 'Pascal'], ok: 1 },
+      { q: 'v = λ·f es la velocidad de una…', opts: ['Partícula solo', 'Onda', 'Fuerza', 'Masa'], ok: 1 },
+      { q: 'Caída libre: a ≈', opts: ['0', '1 m/s²', '9.8 m/s²', '100 m/s²'], ok: 2 },
+      { q: 'La masa mide…', opts: ['El peso en N', 'La inercia', 'Solo el volumen', 'La temperatura'], ok: 1 },
+      { q: 'Buen conductor eléctrico:', opts: ['Goma', 'Cobre', 'Plástico', 'Vidrio'], ok: 1 },
+      { q: 'E_p gravitatoria =', opts: ['½mv²', 'm·g·h', 'F·t', 'I·R'], ok: 1 },
+      { q: 'En un prisma, más se desvía el…', opts: ['Rojo', 'Verde', 'Violeta', 'Blanco'], ok: 2 },
+      { q: 'Principio de Pascal: la presión…', opts: ['Solo baja', 'Se transmite en el fluido', 'No existe', 'Es calor'], ok: 1 },
+      { q: 'Desplazamiento es…', opts: ['Escalar', 'Vector', 'Solo tiempo', 'Energía'], ok: 1 },
+      { q: 'Inducción electromagnética: Faraday necesita…', opts: ['Campo magnético variable', 'Imán quieto', 'Solo calor', 'g = 0'], ok: 0 },
+      { q: 'a = Δv/Δt es…', opts: ['Velocidad', 'Aceleración', 'Fuerza', 'Trabajo'], ok: 1 },
+      { q: 'Si duplicas m y F es igual, a…', opts: ['Se duplica', 'Se reduce a la mitad', 'No cambia', 'Se hace cero'], ok: 1 }
+    ];
+
+    let board = []; // 0 empty, 1-4 ship id
+    let ships = []; // {id, cells: [{r,c}], hits}
+    let revealed = []; // 'none' | 'miss' | 'hit' | 'sunk'
+    let pending = null; // {r, c}
+    let shots = 0, hits = 0;
+    let qUsed = [];
+
+    function startBattle() {
+      placeShips();
+      revealed = Array.from({ length: SIZE }, () => Array(SIZE).fill('none'));
+      shots = 0; hits = 0; qUsed = [];
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      renderGrid();
+      updateHud();
+      document.getElementById('msg').textContent = 'Elige una casilla para atacar';
+      document.getElementById('msg').className = 'msg';
+    }
+
+    function placeShips() {
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+      ships = [];
+      SHIP_SIZES.forEach((len, idx) => {
+        const id = idx + 1;
+        let placed = false;
+        for (let tries = 0; tries < 80 && !placed; tries++) {
+          const horiz = Math.random() < 0.5;
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          const cells = [];
+          let ok = true;
+          for (let k = 0; k < len; k++) {
+            const rr = horiz ? r : r + k;
+            const cc = horiz ? c + k : c;
+            if (rr >= SIZE || cc >= SIZE || board[rr][cc] !== 0) { ok = false; break; }
+            cells.push({ r: rr, c: cc });
+          }
+          if (ok) {
+            cells.forEach(({ r, c }) => { board[r][c] = id; });
+            ships.push({ id, cells, hits: 0, len });
+            placed = true;
+          }
+        }
+      });
+    }
+
+    function updateHud() {
+      document.getElementById('shots').textContent = 'Disparos: ' + shots;
+      document.getElementById('hits').textContent = 'Aciertos: ' + hits;
+      const left = ships.filter(s => s.hits < s.len).length;
+      document.getElementById('shipsLeft').textContent = 'Barcos: ' + left;
+    }
+
+    function renderGrid() {
+      const g = document.getElementById('grid');
+      g.innerHTML = '';
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          const st = revealed[r][c];
+          if (st === 'miss') { btn.classList.add('miss'); btn.textContent = '·'; btn.disabled = true; }
+          else if (st === 'hit') { btn.classList.add('hit'); btn.textContent = '💥'; btn.disabled = true; }
+          else if (st === 'sunk') { btn.classList.add('sunk'); btn.textContent = '🔥'; btn.disabled = true; }
+          else {
+            btn.onclick = () => tryShot(r, c);
+          }
+          g.appendChild(btn);
+        }
+      }
+    }
+
+    function tryShot(r, c) {
+      if (revealed[r][c] !== 'none') return;
+      pending = { r, c };
+      showQuestion();
+    }
+
+    function randomQ() {
+      let pool = QUESTIONS.map((q, i) => i).filter(i => !qUsed.includes(i));
+      if (pool.length === 0) { qUsed = []; pool = QUESTIONS.map((_, i) => i); }
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      qUsed.push(i);
+      return QUESTIONS[i];
+    }
+
+    function showQuestion() {
+      const q = randomQ();
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      document.getElementById('qFb').textContent = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        b.textContent = o;
+        b.onclick = () => answerQ(i, q);
+        box.appendChild(b);
+      });
+      document.getElementById('overlay').classList.add('show');
+    }
+
+    function answerQ(i, q) {
+      const btns = document.querySelectorAll('.q-opt');
+      btns.forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      const fb = document.getElementById('qFb');
+      if (i === q.ok) {
+        fb.style.color = '#6ee7b7';
+        fb.textContent = '✅ ¡Correcto! Disparando…';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          fire(pending.r, pending.c);
+        }, 700);
+      } else {
+        fb.style.color = '#fca5a5';
+        fb.textContent = '❌ Incorrecto. No puedes disparar. Respuesta: ' + q.opts[q.ok];
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          pending = null;
+          document.getElementById('msg').textContent = 'Fallaste la pregunta · elige otra casilla';
+          document.getElementById('msg').className = 'msg miss';
+        }, 1400);
+      }
+    }
+
+    function fire(r, c) {
+      shots++;
+      const id = board[r][c];
+      const msg = document.getElementById('msg');
+      if (id === 0) {
+        revealed[r][c] = 'miss';
+        msg.textContent = 'Agua…';
+        msg.className = 'msg miss';
+      } else {
+        revealed[r][c] = 'hit';
+        hits++;
+        const ship = ships.find(s => s.id === id);
+        ship.hits++;
+        if (ship.hits >= ship.len) {
+          ship.cells.forEach(({ r: rr, c: cc }) => { revealed[rr][cc] = 'sunk'; });
+          msg.textContent = '🔥 ¡Barco hundido!';
+          msg.className = 'msg sunk';
+        } else {
+          msg.textContent = '💥 ¡Tocado!';
+          msg.className = 'msg hit';
+        }
+      }
+      updateHud();
+      renderGrid();
+      const left = ships.filter(s => s.hits < s.len).length;
+      if (left === 0) {
+        setTimeout(() => {
+          document.getElementById('gameScreen').style.display = 'none';
+          document.getElementById('endScreen').style.display = 'block';
+          document.getElementById('endEmoji').textContent = '🏆';
+          document.getElementById('endTitle').textContent = '¡Victoria naval!';
+          document.getElementById('endMsg').textContent =
+            'Hundiste todos los barcos en ' + shots + ' disparos (' + hits + ' aciertos).';
+        }, 600);
+      }
+    }
+  </script>
+</body>
+</html>

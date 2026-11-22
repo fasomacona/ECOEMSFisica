@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Batalla Naval 2J · Tema 2 · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0a1628; color: #e0f2fe; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0.7rem 0.85rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.4rem; }
+    .top a { color: #7dd3fc; font-weight: 600; text-decoration: none; }
+    h1 {
+      text-align: center; font-size: 1.25rem; margin: 0.15rem 0 0.45rem;
+      background: linear-gradient(90deg, #38bdf8, #f97316);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .names {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem; align-items: center;
+      margin: 0.75rem 0;
+    }
+    .names input {
+      width: 100%; padding: 0.6rem; border-radius: 10px; border: 2px solid #0369a1;
+      background: #0f2744; color: white; font-weight: 700; text-align: center; font-size: 0.95rem;
+    }
+    .vs { font-weight: 900; color: #fbbf24; }
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      margin-bottom: 0.45rem; font-weight: 700; font-size: 0.8rem;
+    }
+    .hud span {
+      background: #0c4a6e; border: 1px solid #0284c7; padding: 0.3rem 0.45rem;
+      border-radius: 8px; text-align: center;
+    }
+    .hud .timer {
+      grid-column: 1 / -1; background: #1e1b4b; border-color: #a78bfa;
+      color: #e9d5ff; font-size: 1.05rem;
+    }
+    .hud .timer.warn { border-color: #fbbf24; color: #fde68a; }
+    .hud .timer.danger { border-color: #ef4444; color: #fca5a5; }
+    .turn-banner {
+      text-align: center; font-weight: 800; padding: 0.45rem; border-radius: 10px;
+      margin-bottom: 0.45rem; font-size: 0.9rem;
+    }
+    .turn-banner.p0 { background: rgba(56,189,248,0.25); color: #7dd3fc; border: 2px solid #38bdf8; }
+    .turn-banner.p1 { background: rgba(249,115,22,0.25); color: #fdba74; border: 2px solid #f97316; }
+    .boards { display: grid; gap: 0.75rem; }
+    .board-box {
+      background: #0c4a6e; border-radius: 12px; padding: 0.5rem;
+      border: 2px solid #0369a1;
+    }
+    .board-box.attack { box-shadow: 0 0 0 2px #fbbf24; }
+    .board-box h3 { margin: 0 0 0.35rem; font-size: 0.82rem; text-align: center; }
+    .board-box.enemy h3 { color: #fdba74; }
+    .board-box.own h3 { color: #86efac; }
+    .grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+      max-width: 280px; margin: 0 auto;
+    }
+    .cell {
+      aspect-ratio: 1; border-radius: 4px; border: 2px solid #0369a1;
+      background: #075985; cursor: pointer; font-size: 0.8rem;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; padding: 0;
+    }
+    .cell:hover:not(:disabled) { background: #0ea5e9; border-color: #e0f2fe; }
+    .cell:disabled { cursor: default; }
+    .cell.miss { background: #1e293b; border-color: #475569; }
+    .cell.hit { background: #b91c1c; border-color: #f87171; }
+    .cell.sunk { background: #7f1d1d; border-color: #fbbf24; }
+    .cell.ship { background: #166534; border-color: #4ade80; }
+    .msg { text-align: center; min-height: 1.2rem; font-weight: 700; margin: 0.35rem 0; color: #7dd3fc; font-size: 0.88rem; }
+    .msg.hit { color: #fca5a5; }
+    .msg.miss { color: #94a3b8; }
+    .msg.sunk { color: #fde68a; }
+    .legend {
+      display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;
+      font-size: 0.72rem; color: #94a3b8; margin: 0.3rem 0 0.5rem;
+    }
+    .legend i {
+      display: inline-block; width: 11px; height: 11px; border-radius: 2px;
+      vertical-align: middle; margin-right: 2px;
+    }
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px;
+      padding: 1.05rem; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.5rem; }
+    .modal h3 { margin: 0; color: #7dd3fc; font-size: 0.88rem; }
+    .q-timer {
+      background: #1e1b4b; color: #fbbf24; font-weight: 800;
+      padding: 0.25rem 0.5rem; border-radius: 8px; font-size: 0.88rem;
+      border: 1px solid #a78bfa; min-width: 2.6rem; text-align: center;
+    }
+    .q-timer.low { color: #fca5a5; border-color: #ef4444; }
+    .modal p { margin: 0 0 0.7rem; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+    .q-opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.35rem;
+      padding: 0.55rem 0.75rem; border-radius: 10px; border: 2px solid #1e3a5f;
+      background: #0c4a6e; color: white; font-size: 0.9rem; cursor: pointer; font-weight: 500;
+    }
+    .q-opt:hover:not(:disabled) { border-color: #38bdf8; }
+    .q-opt.ok { border-color: #10b981; background: #064e3b; }
+    .q-opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .q-fb { margin-top: 0.4rem; font-weight: 700; font-size: 0.85rem; min-height: 1.1rem; }
+    .start, .end {
+      text-align: center; background: #0c4a6e; border-radius: 16px;
+      padding: 1.25rem 1rem; border: 2px solid #0284c7;
+    }
+    .btn {
+      background: linear-gradient(90deg, #0284c7, #ea580c); color: white;
+      border: none; padding: 0.75rem 1.2rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 1rem; margin: 0.3rem;
+    }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.5rem 0; }
+    .opts-row button {
+      padding: 0.4rem 0.65rem; border-radius: 999px; border: 2px solid #0369a1;
+      background: #0f2744; color: #e0f2fe; font-weight: 700; cursor: pointer; font-size: 0.78rem;
+    }
+    .opts-row button.on { background: #0284c7; border-color: #38bdf8; }
+    .info { font-size: 0.84rem; color: #94a3b8; line-height: 1.4; }
+    .author { color: #64748b; font-size: 0.78rem; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#fb923c">Tema 2 · 2 jugadores</span>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.1rem">⚔️🚢</div>
+      <h1>Batalla Naval · 2 jugadores</h1>
+      <p class="info">
+        Cada jugador tiene <strong>su propio tablero</strong> con flota distinta.<br>
+        Los barcos se colocan <strong>al azar</strong> y <strong>nadie ve sus posiciones</strong>.<br>
+        Solo se revelan al tocarlos o hundirlos. Para disparar hay que acertar la pregunta.
+      </p>
+      <div class="names">
+        <input id="name0" type="text" value="Jugador 1" maxlength="14" />
+        <span class="vs">VS</span>
+        <input id="name1" type="text" value="Jugador 2" maxlength="14" />
+      </div>
+      <p style="margin:0.45rem 0 0.2rem;font-weight:700;color:#bae6fd">Tiempo por pregunta</p>
+      <div class="opts-row" id="qTimePick">
+        <button type="button" data-s="15">15 s</button>
+        <button type="button" data-s="20" class="on">20 s</button>
+        <button type="button" data-s="30">30 s</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <p style="margin:0.45rem 0 0.2rem;font-weight:700;color:#bae6fd">Tiempo total</p>
+      <div class="opts-row" id="gameTimePick">
+        <button type="button" data-s="300">5 min</button>
+        <button type="button" data-s="480" class="on">8 min</button>
+        <button type="button" data-s="600">10 min</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <button class="btn" onclick="startBattle()">¡Comenzar!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <div class="hud">
+        <span class="timer" id="gameTimer">⏱ 08:00</span>
+        <span id="score0">J1</span>
+        <span id="score1">J2</span>
+      </div>
+      <div class="turn-banner p0" id="turnBanner">Turno</div>
+      <div class="msg" id="msg">Elige casilla en el tablero enemigo</div>
+      <div class="legend">
+        <span><i style="background:#075985;border:1px solid #0284c7"></i>Oculto</span>
+        <span><i style="background:#1e293b"></i>Agua</span>
+        <span><i style="background:#b91c1c"></i>Tocado</span>
+        <span><i style="background:#7f1d1d;border:1px solid #fbbf24"></i>Hundido</span>
+      </div>
+      <div class="boards">
+        <div class="board-box enemy attack" id="boxEnemy">
+          <h3 id="enemyTitle">Tablero enemigo (atacar aquí)</h3>
+          <div class="grid" id="enemyGrid"></div>
+        </div>
+        <div class="board-box own" id="boxOwn">
+          <h3 id="ownTitle">Tu flota (oculta)</h3>
+          <div class="grid" id="ownGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="endScreen" class="end" style="display:none">
+      <div style="font-size:2.2rem" id="endEmoji">🏆</div>
+      <h1 id="endTitle">¡Victoria!</h1>
+      <p id="endMsg" style="color:#7dd3fc"></p>
+      <button class="btn" onclick="location.reload()">Nueva partida</button>
+      <br />
+      <a href="juegos.html" style="color:#7dd3fc;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="modalTitle">⚡ Pregunta · Tema 2</h3>
+        <div class="q-timer" id="qTimer">20</div>
+      </div>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <script>
+    const SIZE = 6;
+    const SHIP_SIZES = [4, 3, 2, 2];
+
+    const QUESTIONS = [
+      { q: 'Unidad de fuerza en el SI:', opts: ['Joule', 'Newton', 'Watt', 'Pascal'], ok: 1 },
+      { q: 'F = m·a es la…', opts: ['1ª ley', '2ª ley de Newton', '3ª ley', 'Ley de Ohm'], ok: 1 },
+      { q: '1ª ley de Newton =', opts: ['Acción-reacción', 'Inercia', 'P = F/A', 'E = mc²'], ok: 1 },
+      { q: '3ª ley de Newton:', opts: ['F = m·a', 'Acción y reacción', 'E_c = ½mv²', 'v = d/t'], ok: 1 },
+      { q: 'Si F_R = 0, el cuerpo…', opts: ['Siempre acelera', 'Está en equilibrio', 'Pierde masa', 'Solo cae'], ok: 1 },
+      { q: '25 N der. y 10 N izq. F_R =', opts: ['35 N der.', '15 N der.', '15 N izq.', '0'], ok: 1 },
+      { q: 'F = 40 N · m = 8 kg · a =', opts: ['5 m/s²', '320 m/s²', '0.2 m/s²', '32'], ok: 0 },
+      { q: 'a = 3 m/s² · m = 6 kg · F =', opts: ['2 N', '18 N', '9 N', '0.5 N'], ok: 1 },
+      { q: 'Peso de 50 kg (g=9.8):', opts: ['50 N', '490 N', '5.1 N', '9.8 N'], ok: 1 },
+      { q: 'Masa vs peso:', opts: ['Son iguales', 'Masa = inercia; peso = fuerza', 'Solo vacío', 'No se miden'], ok: 1 },
+      { q: 'En la Luna cambia…', opts: ['La masa', 'El peso', 'Ninguno', 'Ambos igual'], ok: 1 },
+      { q: 'E_c de 2 kg a 4 m/s:', opts: ['8 J', '16 J', '32 J', '4 J'], ok: 1 },
+      { q: 'E_p de 3 kg · 5 m · g=10:', opts: ['15 J', '150 J', '1.5 J', '30 J'], ok: 1 },
+      { q: 'E_m se conserva si…', opts: ['Mucha fricción', 'No hay fricción', 'Siempre se pierde', 'Solo Luna'], ok: 1 },
+      { q: 'Al caer sin aire, E_c…', opts: ['Disminuye', 'Aumenta', 'Siempre cero', 'No existe'], ok: 1 },
+      { q: 'Mayor inercia implica…', opts: ['Más fácil acelerar', 'Más resistencia al cambio', 'Menos masa', 'Cero F'], ok: 1 },
+      { q: 'Al caminar, el suelo te…', opts: ['No empuja', 'Empuja adelante', 'Empuja atrás', 'Anula peso'], ok: 1 },
+      { q: 'Cohete: gases abajo → avanza por…', opts: ['Solo 1ª', 'Solo 2ª', '3ª ley', 'Pascal'], ok: 2 },
+      { q: 'Bus frena y te inclinas: es…', opts: ['2ª ley', 'Inercia (1ª)', '3ª ley', 'Calor'], ok: 1 },
+      { q: 'Misma F, doble m → a es…', opts: ['El doble', 'La mitad', 'Igual', '×4'], ok: 1 },
+      { q: '30 N + 20 N mismo sentido:', opts: ['10 N', '50 N', '600 N', '0'], ok: 1 },
+      { q: '40 N der. y 40 N izq.:', opts: ['80 N', '0 N', '40 N', '1 N'], ok: 1 },
+      { q: 'Unidad de energía SI:', opts: ['Newton', 'Joule', 'Ampere', 'Ohm'], ok: 1 },
+      { q: 'P = m·g es el…', opts: ['Masa', 'Peso', 'Rapidez', 'Voltaje'], ok: 1 },
+      { q: 'F_R ≠ 0 implica…', opts: ['Reposo fijo', 'Aceleración', 'Masa cero', 'Sin movimiento'], ok: 1 },
+      { q: 'Fricción se opone a…', opts: ['Solo gravedad', 'Deslizamiento', 'La masa', 'El color'], ok: 1 },
+      { q: 'Normal: perpendicular a…', opts: ['El viento', 'La superficie', 'Solo v', 'La luz'], ok: 1 },
+      { q: 'E_c depende de…', opts: ['Solo h', 'm y v²', 'Solo g', 'Solo R'], ok: 1 },
+      { q: 'E_p gravitatoria depende de…', opts: ['Solo v', 'm, g, h', 'Solo R', 'I'], ok: 1 },
+      { q: '1 N =', opts: ['1 kg·m/s²', '1 J/s', '1 C/s', '1 kg'], ok: 0 },
+      { q: 'F = 12 N · a = 3 · m =', opts: ['4 kg', '36 kg', '0.25 kg', '15 kg'], ok: 0 },
+      { q: 'Sin F neta, en MRU…', opts: ['Se detiene', 'Sigue a v constante', 'Acelera', 'Retrocede'], ok: 1 },
+      { q: 'Acción-reacción actúan en…', opts: ['Mismo cuerpo', 'Cuerpos distintos', 'Solo aire', 'Nadie'], ok: 1 },
+      { q: 'Duplicas F, m igual → a…', opts: ['Se divide a ½', 'Se duplica', 'Igual', 'Cero'], ok: 1 },
+      { q: 'Libro en reposo: F_R…', opts: ['Enorme', 'Cero', 'Hacia el cielo', 'No hay peso'], ok: 1 },
+      { q: 'm=4 · v=3 · E_c =', opts: ['12 J', '18 J', '36 J', '6 J'], ok: 1 },
+      { q: 'g Tierra ≈', opts: ['1', '9.8 m/s²', '100', '0'], ok: 1 },
+      { q: 'Trabajo se relaciona con…', opts: ['Solo T', 'Fuerza y desplazamiento', 'Solo masa quieta', 'Color'], ok: 1 },
+      { q: 'Con fricción, E_m…', opts: ['Siempre ↑', 'Puede no conservarse', 'Nunca existe', 'Solo color'], ok: 1 },
+      { q: '50 N der. − 20 − 10 izq. F_R =', opts: ['20 N der.', '80 N', '20 N izq.', '0'], ok: 0 },
+      { q: 'La fuerza es…', opts: ['Escalar', 'Vectorial', 'Solo química', 'Sin dirección'], ok: 1 },
+      { q: 'Caja pesada acelera poco:', opts: ['Solo 1ª', '2ª ley (m grande)', 'Solo 3ª', 'Pascal'], ok: 1 },
+      { q: 'Peso 2 kg con g=10:', opts: ['2 N', '20 N', '0.2 N', '12 N'], ok: 1 },
+      { q: 'E_c = 0 implica…', opts: ['m = 0', 'v = 0', 'h infinita', 'F infinita'], ok: 1 },
+      { q: 'Par acción-reacción:', opts: ['Siempre distintas', 'Iguales y opuestas', 'Solo vacío', 'Al azar'], ok: 1 }
+    ];
+
+    let names = ['Jugador 1', 'Jugador 2'];
+    // players[i] = { board, ships, revealed }  revealed = attacks ON this player's board
+    let players = [];
+    let turn = 0;
+    let pending = null;
+    let sunkBy = [0, 0]; // ships sunk by each player
+    let qTimeLimit = 20;
+    let gameTimeLimit = 480;
+    let gameLeft = 480;
+    let gameTimerId = null;
+    let qTimerId = null;
+    let qLeft = 20;
+    let qUsed = [];
+    let gameOver = false;
+
+    document.querySelectorAll('#qTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#qTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); qTimeLimit = +b.dataset.s;
+      };
+    });
+    document.querySelectorAll('#gameTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#gameTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); gameTimeLimit = +b.dataset.s;
+      };
+    });
+
+    function fmt(sec) {
+      sec = Math.max(0, sec);
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function emptyBoard() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+    function emptyRev() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill('none'));
+    }
+
+    function placeFleet() {
+      const board = emptyBoard();
+      const ships = [];
+      SHIP_SIZES.forEach((len, idx) => {
+        const id = idx + 1;
+        let placed = false;
+        for (let t = 0; t < 150 && !placed; t++) {
+          const horiz = Math.random() < 0.5;
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          const cells = [];
+          let ok = true;
+          for (let k = 0; k < len; k++) {
+            const rr = horiz ? r : r + k;
+            const cc = horiz ? c + k : c;
+            if (rr >= SIZE || cc >= SIZE || board[rr][cc] !== 0) { ok = false; break; }
+            cells.push({ r: rr, c: cc });
+          }
+          if (ok) {
+            cells.forEach(({ r, c }) => { board[r][c] = id; });
+            ships.push({ id, cells, hits: 0, len });
+            placed = true;
+          }
+        }
+      });
+      return { board, ships, revealed: emptyRev() };
+    }
+
+    function enemy() { return 1 - turn; }
+
+    function startBattle() {
+      names[0] = (document.getElementById('name0').value || 'Jugador 1').trim();
+      names[1] = (document.getElementById('name1').value || 'Jugador 2').trim();
+      // Flotas distintas e independientes
+      players = [placeFleet(), placeFleet()];
+      turn = Math.random() < 0.5 ? 0 : 1;
+      sunkBy = [0, 0];
+      qUsed = [];
+      gameOver = false;
+      pending = null;
+      gameLeft = gameTimeLimit || 99999;
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      updateUI();
+      renderBoards();
+      clearInterval(gameTimerId);
+      if (gameTimeLimit > 0) {
+        tickTimer();
+        gameTimerId = setInterval(() => {
+          gameLeft--;
+          tickTimer();
+          if (gameLeft <= 0) finish(true);
+        }, 1000);
+      } else {
+        document.getElementById('gameTimer').textContent = '⏱ Libre';
+      }
+    }
+
+    function tickTimer() {
+      const el = document.getElementById('gameTimer');
+      el.textContent = '⏱ ' + fmt(gameLeft);
+      el.className = 'timer';
+      if (gameLeft <= 30) el.classList.add('danger');
+      else if (gameLeft <= 60) el.classList.add('warn');
+    }
+
+    function updateUI() {
+      const b = document.getElementById('turnBanner');
+      b.className = 'turn-banner p' + turn;
+      b.textContent = 'Turno de ' + names[turn] + ' · ataca la flota de ' + names[enemy()];
+      document.getElementById('enemyTitle').textContent = 'Flota de ' + names[enemy()] + ' (atacar)';
+      document.getElementById('ownTitle').textContent = 'Daño en tu flota · ' + names[turn] + ' (barcos ocultos)';
+      document.getElementById('score0').textContent = names[0] + ': ' + sunkBy[0] + ' hundidos';
+      document.getElementById('score1').textContent = names[1] + ': ' + sunkBy[1] + ' hundidos';
+      document.getElementById('msg').textContent = 'Toca una casilla del tablero enemigo';
+      document.getElementById('msg').className = 'msg';
+    }
+
+    function renderBoards() {
+      // Enemy board = attacks on enemy
+      const eg = document.getElementById('enemyGrid');
+      eg.innerHTML = '';
+      const rev = players[enemy()].revealed;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          const st = rev[r][c];
+          if (st === 'miss') { btn.classList.add('miss'); btn.textContent = '·'; btn.disabled = true; }
+          else if (st === 'hit') { btn.classList.add('hit'); btn.textContent = '💥'; btn.disabled = true; }
+          else if (st === 'sunk') { btn.classList.add('sunk'); btn.textContent = '🔥'; btn.disabled = true; }
+          else btn.onclick = () => tryShot(r, c);
+          eg.appendChild(btn);
+        }
+      }
+      // Own board: ONLY damage received — never show unhit ships
+      const og = document.getElementById('ownGrid');
+      og.innerHTML = '';
+      const me = players[turn];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          btn.disabled = true;
+          const st = me.revealed[r][c];
+          if (st === 'miss') { btn.classList.add('miss'); btn.textContent = '·'; }
+          else if (st === 'hit') { btn.classList.add('hit'); btn.textContent = '💥'; }
+          else if (st === 'sunk') { btn.classList.add('sunk'); btn.textContent = '🔥'; }
+          // intact ships stay hidden (same look as unknown water)
+          og.appendChild(btn);
+        }
+      }
+    }
+
+    function tryShot(r, c) {
+      if (gameOver || players[enemy()].revealed[r][c] !== 'none') return;
+      pending = { r, c };
+      showQuestion();
+    }
+
+    function randomQ() {
+      let pool = QUESTIONS.map((_, i) => i).filter(i => !qUsed.includes(i));
+      if (!pool.length) { qUsed = []; pool = QUESTIONS.map((_, i) => i); }
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      qUsed.push(i);
+      return QUESTIONS[i];
+    }
+
+    function showQuestion() {
+      const q = randomQ();
+      document.getElementById('modalTitle').textContent = '⚡ ' + names[turn] + ' · Tema 2';
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      document.getElementById('qFb').textContent = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        b.textContent = o;
+        b.onclick = () => answerQ(i, q);
+        box.appendChild(b);
+      });
+      document.getElementById('overlay').classList.add('show');
+      clearInterval(qTimerId);
+      const qEl = document.getElementById('qTimer');
+      if (qTimeLimit > 0) {
+        qLeft = qTimeLimit;
+        qEl.textContent = qLeft + ' s';
+        qEl.className = 'q-timer';
+        qTimerId = setInterval(() => {
+          qLeft--;
+          qEl.textContent = qLeft + ' s';
+          if (qLeft <= 5) qEl.classList.add('low');
+          if (qLeft <= 0) {
+            clearInterval(qTimerId);
+            failQ('⏱ Tiempo agotado. Pierdes el turno.');
+          }
+        }, 1000);
+      } else {
+        qEl.textContent = '∞';
+        qEl.className = 'q-timer';
+      }
+    }
+
+    function failQ(text) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach(b => b.disabled = true);
+      document.getElementById('qFb').style.color = '#fca5a5';
+      document.getElementById('qFb').textContent = text;
+      setTimeout(() => {
+        document.getElementById('overlay').classList.remove('show');
+        pending = null;
+        turn = enemy();
+        updateUI();
+        renderBoards();
+      }, 1100);
+    }
+
+    function answerQ(i, q) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      const fb = document.getElementById('qFb');
+      if (i === q.ok) {
+        fb.style.color = '#6ee7b7';
+        fb.textContent = '✅ Correcto · disparando…';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          fire(pending.r, pending.c);
+        }, 600);
+      } else {
+        fb.style.color = '#fca5a5';
+        fb.textContent = '❌ Incorrecto: ' + q.opts[q.ok] + ' · Pierdes el turno';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          pending = null;
+          turn = enemy();
+          updateUI();
+          renderBoards();
+        }, 1300);
+      }
+    }
+
+    function fire(r, c) {
+      const foe = players[enemy()];
+      const id = foe.board[r][c];
+      const msg = document.getElementById('msg');
+      if (id === 0) {
+        foe.revealed[r][c] = 'miss';
+        msg.textContent = 'Agua… · turno del rival';
+        msg.className = 'msg miss';
+        renderBoards();
+        setTimeout(() => {
+          turn = enemy();
+          updateUI();
+          renderBoards();
+        }, 700);
+      } else {
+        foe.revealed[r][c] = 'hit';
+        const ship = foe.ships.find(s => s.id === id);
+        ship.hits++;
+        if (ship.hits >= ship.len) {
+          ship.cells.forEach(({ r: rr, c: cc }) => { foe.revealed[rr][cc] = 'sunk'; });
+          sunkBy[turn]++;
+          msg.textContent = '🔥 ¡Hundiste un barco! · sigues tú';
+          msg.className = 'msg sunk';
+        } else {
+          msg.textContent = '💥 ¡Tocado! · sigues tú';
+          msg.className = 'msg hit';
+        }
+        updateUI();
+        document.getElementById('msg').textContent = msg.textContent;
+        document.getElementById('msg').className = msg.className;
+        renderBoards();
+        if (foe.ships.every(s => s.hits >= s.len)) {
+          finish(false);
+        }
+      }
+    }
+
+    function finish(byTime) {
+      if (gameOver) return;
+      gameOver = true;
+      clearInterval(gameTimerId);
+      clearInterval(qTimerId);
+      document.getElementById('overlay').classList.remove('show');
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'block';
+
+      let winner = -1;
+      if (!byTime) {
+        // current turn sank last ship
+        winner = turn;
+      } else {
+        if (sunkBy[0] > sunkBy[1]) winner = 0;
+        else if (sunkBy[1] > sunkBy[0]) winner = 1;
+      }
+
+      if (winner < 0) {
+        document.getElementById('endEmoji').textContent = '🤝';
+        document.getElementById('endTitle').textContent = '¡Empate!';
+        document.getElementById('endMsg').textContent =
+          names[0] + ' hundió ' + sunkBy[0] + ' · ' + names[1] + ' hundió ' + sunkBy[1] +
+          (byTime ? ' · Tiempo agotado' : '');
+      } else {
+        document.getElementById('endEmoji').textContent = '🏆';
+        document.getElementById('endTitle').textContent = '¡Gana ' + names[winner] + '!';
+        document.getElementById('endMsg').textContent =
+          names[0] + ': ' + sunkBy[0] + ' hundidos · ' + names[1] + ': ' + sunkBy[1] + ' hundidos' +
+          (byTime ? ' · Por tiempo' : ' · Flota enemiga destruida');
+      }
+    }
+  </script>
+</body>
+</html>

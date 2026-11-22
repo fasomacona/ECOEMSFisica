@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Misión Newton · Tema 2 · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0f0a1a; color: #f8fafc; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0.8rem 1rem 2.5rem; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem;
+    }
+    .top a { color: #c4b5fd; font-weight: 600; text-decoration: none; }
+    .hud {
+      display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;
+    }
+    .pill {
+      background: linear-gradient(90deg, #7c3aed, #db2777);
+      padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 800; font-size: 0.95rem;
+    }
+    .pill.lives { background: #1e1b4b; border: 2px solid #ef4444; color: #fca5a5; }
+    .pill.level { background: #1e1b4b; border: 2px solid #fbbf24; color: #fde68a; }
+
+    .screen {
+      background: #1e1b4b; border-radius: 16px; padding: 1.4rem 1.2rem;
+      border: 2px solid #4c1d95; min-height: 340px;
+    }
+    .start h1 {
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      background: linear-gradient(90deg, #a78bfa, #fb923c);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin: 0.3rem 0;
+    }
+    .start { text-align: center; padding: 1.5rem 0.5rem; }
+    .start p { color: #c4b5fd; }
+    .modes { display: grid; gap: 0.6rem; margin: 1.2rem 0; }
+    .mode-btn {
+      display: block; width: 100%; text-align: left; padding: 1rem 1.1rem;
+      border-radius: 12px; border: 2px solid #4c1d95; background: #312e81;
+      color: white; font-size: 1.05rem; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn:hover { border-color: #a78bfa; background: #3b3670; }
+    .mode-btn small { display: block; color: #a78bfa; font-weight: 500; font-size: 0.85rem; margin-top: 0.25rem; }
+
+    .play-q { font-size: 1.15rem; font-weight: 600; line-height: 1.4; margin: 0.6rem 0 1rem; }
+    .tag {
+      display: inline-block; font-size: 0.75rem; font-weight: 700;
+      background: #4c1d95; color: #e9d5ff; padding: 0.2rem 0.6rem; border-radius: 6px;
+    }
+    .opts { display: grid; gap: 0.5rem; }
+    .opt {
+      text-align: left; padding: 0.9rem 1rem; border-radius: 12px;
+      border: 2px solid #4c1d95; background: #312e81; color: white;
+      font-size: 1.05rem; cursor: pointer; font-weight: 500;
+    }
+    .opt:hover:not(:disabled) { border-color: #a78bfa; }
+    .opt.ok { border-color: #10b981; background: #064e3b; }
+    .opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .opt:disabled { cursor: default; }
+
+    .fb {
+      margin-top: 0.9rem; padding: 0.7rem 1rem; border-radius: 10px;
+      font-weight: 700; display: none;
+    }
+    .fb.show { display: block; }
+    .fb.ok { background: #064e3b; color: #6ee7b7; }
+    .fb.bad { background: #7f1d1d; color: #fca5a5; }
+
+    .next-btn {
+      display: none; margin-top: 1rem; background: #fbbf24; color: #1e1b4b;
+      border: none; padding: 0.8rem 1.5rem; font-weight: 800; font-size: 1.05rem;
+      border-radius: 12px; cursor: pointer;
+    }
+    .next-btn.show { display: inline-block; }
+
+    /* Balance mini-game */
+    .balance-area {
+      position: relative; height: 160px; background: #0f0a1a;
+      border-radius: 12px; margin: 0.8rem 0; border: 2px solid #4c1d95;
+      overflow: hidden;
+    }
+    .balance-block {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 70px; height: 50px; background: #7c3aed; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; border: 2px solid #a78bfa;
+    }
+    .force-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 64px; padding: 0.55rem 0.7rem; margin: 0.25rem;
+      border-radius: 10px; border: 2px solid #6366f1; background: #312e81;
+      color: white; font-weight: 700; cursor: pointer; user-select: none;
+    }
+    .force-chip.on { background: #7c3aed; border-color: #c4b5fd; box-shadow: 0 0 0 2px #fbbf24; }
+    .force-chip.left { border-color: #3b82f6; }
+    .force-chip.right { border-color: #ef4444; }
+    .chips { text-align: center; margin: 0.5rem 0; }
+    .balance-status {
+      text-align: center; font-weight: 700; font-size: 1.1rem; margin: 0.5rem 0;
+      min-height: 1.5rem;
+    }
+
+    .end { text-align: center; padding: 1.5rem 0.5rem; }
+    .end h2 { color: #fbbf24; margin: 0.4rem 0; }
+    .big-score { font-size: 3rem; font-weight: 900; color: #a78bfa; }
+    .play-again {
+      background: linear-gradient(90deg, #7c3aed, #db2777); color: white;
+      border: none; padding: 0.9rem 1.6rem; font-size: 1.1rem; font-weight: 800;
+      border-radius: 12px; cursor: pointer; margin: 0.4rem;
+    }
+    .author { text-align: center; color: #6b7280; font-size: 0.85rem; margin-top: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#e9d5ff">⚡ Misión Newton · Tema 2</span>
+    </div>
+    <div class="hud" id="hud" style="display:none">
+      <span class="pill" id="scorePill">0 pts</span>
+      <span class="pill level" id="levelPill">Nivel 1</span>
+      <span class="pill lives" id="livesPill">♥♥♥</span>
+    </div>
+
+    <!-- START -->
+    <div class="screen" id="startScreen">
+      <div class="start">
+        <div style="font-size:2.8rem">💪</div>
+        <h1>Misión Newton</h1>
+        <p>Tema 2 · Fuerzas, leyes de Newton, peso y energía</p>
+        <div class="modes">
+          <button class="mode-btn" onclick="startMode('mix')">
+            🎯 Misión completa
+            <small>10 retos mezclados · 3 vidas · ¡Sobrevive!</small>
+          </button>
+          <button class="mode-btn" onclick="startMode('balance')">
+            ⚖️ Equilibrio de fuerzas
+            <small>Elige fuerzas para que F<sub>R</sub> = 0</small>
+          </button>
+          <button class="mode-btn" onclick="startMode('calc')">
+            🧮 Calculadora humana
+            <small>F = ma, peso, energía · respuestas rápidas</small>
+          </button>
+          <button class="mode-btn" onclick="startMode('laws')">
+            📜 Leyes de Newton
+            <small>Identifica 1ª, 2ª y 3ª ley en situaciones</small>
+          </button>
+        </div>
+        <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+      </div>
+    </div>
+
+    <!-- PLAY QUIZ -->
+    <div class="screen" id="playScreen" style="display:none">
+      <span class="tag" id="qTag">Reto</span>
+      <div class="play-q" id="qText"></div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQ()">Siguiente →</button>
+    </div>
+
+    <!-- BALANCE -->
+    <div class="screen" id="balanceScreen" style="display:none">
+      <span class="tag">Equilibrio</span>
+      <div class="play-q" id="balText">Haz que la fuerza resultante sea cero.</div>
+      <div class="balance-area">
+        <div class="balance-block" id="balBlock">m</div>
+      </div>
+      <div class="balance-status" id="balStatus">F_R = ?</div>
+      <p style="text-align:center;color:#a78bfa;font-size:0.9rem">Toca fuerzas para activarlas o desactivarlas (izquierda / derecha)</p>
+      <div class="chips" id="balChips"></div>
+      <div style="text-align:center;margin-top:0.8rem">
+        <button class="next-btn show" style="display:inline-block" onclick="checkBalance()">Comprobar equilibrio</button>
+      </div>
+      <div class="fb" id="balFb"></div>
+      <button class="next-btn" id="balNext" onclick="nextBalance()">Siguiente →</button>
+    </div>
+
+    <!-- END -->
+    <div class="screen" id="endScreen" style="display:none">
+      <div class="end">
+        <h2 id="endTitle">¡Misión terminada!</h2>
+        <div class="big-score" id="endScore">0</div>
+        <p id="endMsg" style="color:#c4b5fd"></p>
+        <button class="play-again" onclick="location.reload()">Jugar de nuevo</button>
+        <br />
+        <a href="juegos.html" style="color:#a78bfa;font-weight:600">← Otros juegos</a>
+        <a href="fuerzas.html" style="color:#a78bfa;font-weight:600;margin-left:1rem">Teoría Tema 2</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUIZ = {
+      mix: [
+        { tag: 'Fuerza resultante', q: '25 N a la derecha y 10 N a la izquierda. ¿F_R?', opts: ['35 N der.', '15 N der.', '15 N izq.', '0'], ok: 1, tip: '25 − 10 = 15 N a la derecha.' },
+        { tag: '1ª ley', q: 'Si F_R = 0, un cuerpo en movimiento…', opts: ['Se detiene solo', 'Sigue en MRU', 'Acelera', 'Cambia de masa'], ok: 1, tip: 'Inercia: mantiene velocidad constante.' },
+        { tag: '2ª ley', q: 'F = 30 N · m = 6 kg · ¿a?', opts: ['5 m/s²', '180 m/s²', '0.2 m/s²', '36 m/s²'], ok: 0, tip: 'a = F/m = 5.' },
+        { tag: '3ª ley', q: 'Al caminar empujas el suelo atrás. El suelo…', opts: ['No hace nada', 'Te empuja adelante', 'Te empuja atrás', 'Reduce tu masa'], ok: 1, tip: 'Acción-reacción.' },
+        { tag: 'Peso', q: 'Peso de 40 kg (g = 9.8):', opts: ['40 N', '392 N', '4.08 N', '9.8 N'], ok: 1, tip: 'P = m·g = 392 N.' },
+        { tag: 'Energía', q: 'E_c de 2 kg a 3 m/s:', opts: ['6 J', '9 J', '18 J', '3 J'], ok: 1, tip: '½·2·9 = 9 J.' },
+        { tag: 'Concepto', q: 'La masa mide…', opts: ['El peso en la Luna', 'La inercia / cantidad de materia', 'Solo la temperatura', 'La velocidad'], ok: 1, tip: 'Masa ≠ peso.' },
+        { tag: 'Equilibrio', q: '¿Cuándo hay equilibrio?', opts: ['Siempre que hay fuerzas', 'Cuando F_R = 0', 'Solo en el vacío', 'Si la masa es grande'], ok: 1, tip: 'Fuerza neta nula.' },
+        { tag: '2ª ley', q: 'Misma fuerza, el doble de masa → a es…', opts: ['El doble', 'La mitad', 'Igual', 'Cero'], ok: 1, tip: 'a = F/m.' },
+        { tag: 'Energía', q: 'E_p a altura h:', opts: ['½mv²', 'm·g·h', 'F·d', 'm·a'], ok: 1, tip: 'Energía potencial gravitatoria.' }
+      ],
+      calc: [
+        { tag: 'Cálculo', q: 'F = 48 N · m = 12 kg · a = ?', opts: ['4 m/s²', '576 m/s²', '0.25 m/s²', '36 m/s²'], ok: 0, tip: 'a = 48/12 = 4.' },
+        { tag: 'Cálculo', q: 'm = 5 kg · a = 3 m/s² · F = ?', opts: ['8 N', '15 N', '1.67 N', '45 N'], ok: 1, tip: 'F = m·a = 15 N.' },
+        { tag: 'Peso', q: 'm = 70 kg · g = 9.8 · P = ?', opts: ['70 N', '686 N', '7.14 N', '79.8 N'], ok: 1, tip: 'P = 686 N.' },
+        { tag: 'E_c', q: 'm = 4 kg · v = 5 m/s · E_c = ?', opts: ['20 J', '50 J', '100 J', '10 J'], ok: 1, tip: '½·4·25 = 50 J.' },
+        { tag: 'E_p', q: 'm = 2 kg · h = 10 m · g = 10 · E_p = ?', opts: ['20 J', '200 J', '12 J', '5 J'], ok: 1, tip: '2·10·10 = 200 J.' },
+        { tag: 'Resultante', q: '40 N der. + 25 N der. − 30 N izq. · F_R = ?', opts: ['35 N der.', '95 N', '5 N izq.', '15 N der.'], ok: 0, tip: '40+25−30 = 35 N der.' },
+        { tag: 'Cálculo', q: 'a = 2 m/s² · m = 8 kg · F = ?', opts: ['4 N', '16 N', '10 N', '6 N'], ok: 1, tip: 'F = 16 N.' },
+        { tag: 'Peso', q: 'En la Luna g ≈ 1.6. Peso de 50 kg ≈', opts: ['50 N', '80 N', '490 N', '1.6 N'], ok: 1, tip: '50×1.6 = 80 N.' }
+      ],
+      laws: [
+        { tag: '¿Qué ley?', q: 'El autobús frena y te inclinas hacia adelante.', opts: ['1ª ley (inercia)', '2ª ley', '3ª ley', 'Ley de Ohm'], ok: 0, tip: 'Tu cuerpo tiende a seguir moviéndose.' },
+        { tag: '¿Qué ley?', q: 'Empujas una caja pesada y acelera poco.', opts: ['1ª ley', '2ª ley (F=ma)', '3ª ley', 'Pascal'], ok: 1, tip: 'Más masa → menos a.' },
+        { tag: '¿Qué ley?', q: 'El cohete expulsa gases; los gases empujan el cohete.', opts: ['1ª ley', '2ª ley', '3ª ley (acción-reacción)', 'Gravitación solo'], ok: 2, tip: 'Par de fuerzas.' },
+        { tag: '¿Qué ley?', q: 'Un libro en reposo sobre la mesa permanece en reposo.', opts: ['1ª ley', 'Solo 2ª', 'Solo 3ª', 'Ninguna'], ok: 0, tip: 'F_R = 0 → reposo.' },
+        { tag: '¿Qué ley?', q: 'Al saltar, empujas el suelo y el suelo te empuja.', opts: ['1ª', '2ª', '3ª', 'No es Newton'], ok: 2, tip: 'Acción y reacción.' },
+        { tag: '¿Qué ley?', q: 'Duplicas la fuerza sobre un carrito y se duplica a.', opts: ['1ª', '2ª', '3ª', 'Pascal'], ok: 1, tip: 'a proporcional a F.' },
+        { tag: 'Concepto', q: 'Las fuerzas de acción y reacción actúan…', opts: ['Sobre el mismo cuerpo', 'Sobre cuerpos distintos', 'Solo en el vacío', 'Nunca a la vez'], ok: 1, tip: 'Por eso no se anulan en un solo diagrama.' },
+        { tag: 'Concepto', q: 'Inercia mayor implica…', opts: ['Más facilidad para acelerar', 'Más masa / más resistencia al cambio', 'Menos peso siempre', 'Cero fuerza'], ok: 1, tip: 'Inercia ligada a la masa.' }
+      ]
+    };
+
+    // Balance levels: target FR = 0 by selecting subset of forces (positive = right)
+    const BALANCE_LEVELS = [
+      { forces: [-20, 20, 10], text: 'Activa fuerzas para F_R = 0' },
+      { forces: [15, -15, 30, -30], text: 'Logra equilibrio (F_R = 0)' },
+      { forces: [10, 20, -30, 5, -5], text: 'Combina para anular la resultante' },
+      { forces: [40, -25, -15], text: '¿Puedes equilibrar?' },
+      { forces: [12, -8, -4, 20, -20], text: 'Último reto de equilibrio' }
+    ];
+
+    let mode = 'mix';
+    let deck = [];
+    let idx = 0;
+    let score = 0;
+    let lives = 3;
+    let answered = false;
+    let balLevel = 0;
+    let balSelected = [];
+
+    function show(id) {
+      ['startScreen', 'playScreen', 'balanceScreen', 'endScreen'].forEach(s => {
+        document.getElementById(s).style.display = s === id ? 'block' : 'none';
+      });
+    }
+
+    function updateHud() {
+      document.getElementById('hud').style.display = 'flex';
+      document.getElementById('scorePill').textContent = score + ' pts';
+      document.getElementById('levelPill').textContent = mode === 'balance'
+        ? 'Equilibrio ' + (balLevel + 1) + '/' + BALANCE_LEVELS.length
+        : 'Reto ' + (idx + 1) + '/' + deck.length;
+      document.getElementById('livesPill').textContent = '♥'.repeat(Math.max(0, lives)) + (lives < 3 ? '♡'.repeat(3 - lives) : '');
+    }
+
+    function startMode(m) {
+      mode = m;
+      score = 0;
+      lives = 3;
+      idx = 0;
+      answered = false;
+      if (m === 'balance') {
+        balLevel = 0;
+        setupBalance();
+        show('balanceScreen');
+      } else {
+        deck = (QUIZ[m] || QUIZ.mix).slice();
+        // shuffle
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        show('playScreen');
+        renderQ();
+      }
+      updateHud();
+    }
+
+    function renderQ() {
+      answered = false;
+      const q = deck[idx];
+      document.getElementById('qTag').textContent = q.tag;
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('opts');
+      box.innerHTML = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = o;
+        b.onclick = () => choose(i);
+        box.appendChild(b);
+      });
+      const fb = document.getElementById('fb');
+      fb.className = 'fb';
+      fb.textContent = '';
+      document.getElementById('nextBtn').classList.remove('show');
+      updateHud();
+    }
+
+    function choose(i) {
+      if (answered) return;
+      answered = true;
+      const q = deck[idx];
+      const btns = document.querySelectorAll('#opts .opt');
+      btns.forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      const fb = document.getElementById('fb');
+      fb.classList.add('show');
+      if (i === q.ok) {
+        score += 10;
+        fb.classList.add('ok');
+        fb.textContent = '✅ ¡Correcto! +10 · ' + (q.tip || '');
+      } else {
+        lives--;
+        fb.classList.add('bad');
+        fb.textContent = '❌ ' + (q.tip || 'Incorrecto.') + ' Respuesta: ' + q.opts[q.ok];
+      }
+      updateHud();
+      if (lives <= 0) {
+        setTimeout(finish, 900);
+        return;
+      }
+      document.getElementById('nextBtn').classList.add('show');
+    }
+
+    function nextQ() {
+      idx++;
+      if (idx >= deck.length) finish();
+      else renderQ();
+    }
+
+    /* ===== BALANCE MODE ===== */
+    function setupBalance() {
+      const L = BALANCE_LEVELS[balLevel];
+      document.getElementById('balText').textContent = L.text;
+      balSelected = L.forces.map(() => false);
+      const chips = document.getElementById('balChips');
+      chips.innerHTML = '';
+      L.forces.forEach((f, i) => {
+        const c = document.createElement('button');
+        c.className = 'force-chip ' + (f >= 0 ? 'right' : 'left');
+        c.textContent = (f >= 0 ? '→ ' : '← ') + Math.abs(f) + ' N';
+        c.onclick = () => {
+          balSelected[i] = !balSelected[i];
+          c.classList.toggle('on', balSelected[i]);
+          updateBalStatus();
+        };
+        chips.appendChild(c);
+      });
+      document.getElementById('balFb').className = 'fb';
+      document.getElementById('balNext').classList.remove('show');
+      updateBalStatus();
+      updateHud();
+    }
+
+    function updateBalStatus() {
+      const L = BALANCE_LEVELS[balLevel];
+      let fr = 0;
+      L.forces.forEach((f, i) => { if (balSelected[i]) fr += f; });
+      const el = document.getElementById('balStatus');
+      el.textContent = 'F_R = ' + fr + ' N' + (fr === 0 ? ' ✓' : '');
+      el.style.color = fr === 0 ? '#6ee7b7' : '#fde68a';
+      // tilt block slightly
+      const block = document.getElementById('balBlock');
+      const tilt = Math.max(-12, Math.min(12, fr * 0.15));
+      block.style.transform = 'translate(-50%, -50%) rotate(' + tilt + 'deg)';
+    }
+
+    function checkBalance() {
+      const L = BALANCE_LEVELS[balLevel];
+      let fr = 0;
+      L.forces.forEach((f, i) => { if (balSelected[i]) fr += f; });
+      const fb = document.getElementById('balFb');
+      fb.classList.add('show');
+      if (fr === 0 && balSelected.some(Boolean)) {
+        score += 15;
+        fb.className = 'fb show ok';
+        fb.textContent = '✅ ¡Equilibrio! F_R = 0 · +15 pts';
+        document.getElementById('balNext').classList.add('show');
+      } else if (!balSelected.some(Boolean)) {
+        fb.className = 'fb show bad';
+        fb.textContent = 'Activa al menos una combinación de fuerzas.';
+      } else {
+        lives--;
+        fb.className = 'fb show bad';
+        fb.textContent = '❌ F_R = ' + fr + ' N ≠ 0. Sigue intentando o pierde una vida.';
+        if (lives <= 0) { updateHud(); setTimeout(finish, 800); return; }
+      }
+      updateHud();
+    }
+
+    function nextBalance() {
+      balLevel++;
+      if (balLevel >= BALANCE_LEVELS.length) finish();
+      else setupBalance();
+    }
+
+    function finish() {
+      show('endScreen');
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('endScore').textContent = score;
+      let msg = '¡Buen intento!';
+      if (lives > 0 && score >= 80) msg = '¡Excelente! Dominas el Tema 2.';
+      else if (score >= 50) msg = '¡Muy bien! Sigue practicando.';
+      else if (lives <= 0) msg = 'Se acabaron las vidas. ¡Revancha!';
+      document.getElementById('endMsg').textContent = msg;
+      document.getElementById('endTitle').textContent = lives <= 0 ? '💀 Misión fallida' : '🏆 Misión completada';
+    }
+  </script>
+</body>
+</html>

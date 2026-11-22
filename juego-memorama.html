@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Memorama de Física · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0f0a1a; color: #f8fafc; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 0.8rem 1rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.4rem; }
+    .top a { color: #c4b5fd; font-weight: 600; text-decoration: none; }
+    .hud { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .pill {
+      background: linear-gradient(90deg, #7c3aed, #db2777);
+      padding: 0.35rem 0.8rem; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+    }
+    h1 {
+      text-align: center; font-size: 1.5rem; margin: 0.3rem 0 0.8rem;
+      background: linear-gradient(90deg, #a78bfa, #fb923c);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+    @media (max-width: 420px) {
+      .board { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      aspect-ratio: 1;
+      perspective: 600px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+    .card-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.4s;
+      transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; backface-visibility: hidden;
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 0.35rem; font-weight: 700; font-size: clamp(0.7rem, 2.8vw, 0.9rem);
+      line-height: 1.2;
+    }
+    .back {
+      background: linear-gradient(145deg, #5b21b6, #7c3aed);
+      border: 2px solid #a78bfa;
+      color: #e9d5ff; font-size: 1.5rem;
+    }
+    .front {
+      background: #1e1b4b;
+      border: 2px solid #c4b5fd;
+      color: #f8fafc;
+      transform: rotateY(180deg);
+    }
+    .card.matched .front {
+      background: #064e3b; border-color: #10b981; color: #6ee7b7;
+    }
+    .start, .win {
+      text-align: center; background: #1e1b4b; border-radius: 16px;
+      padding: 1.5rem; border: 2px solid #4c1d95;
+    }
+    .btn {
+      background: linear-gradient(90deg, #7c3aed, #db2777); color: white;
+      border: none; padding: 0.8rem 1.4rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 1rem; margin: 0.3rem;
+    }
+    .theme-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin: 1rem 0; }
+    .theme-pick button {
+      padding: 0.5rem 0.9rem; border-radius: 999px; border: 2px solid #4c1d95;
+      background: #312e81; color: #e9d5ff; font-weight: 700; cursor: pointer;
+    }
+    .theme-pick button.on { background: #7c3aed; border-color: #a78bfa; }
+    .author { color: #6b7280; font-size: 0.85rem; margin-top: 1rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <div class="hud" id="hud" style="display:none">
+        <span class="pill" id="moves">0 movimientos</span>
+        <span class="pill" id="pairs">0 / 8 pares</span>
+      </div>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.5rem">🃏</div>
+      <h1>Memorama de Física</h1>
+      <p style="color:#c4b5fd">Empareja conceptos, fórmulas y definiciones</p>
+      <div class="theme-pick" id="themePick">
+        <button class="on" data-t="mix">Mix</button>
+        <button data-t="mov">Movimiento</button>
+        <button data-t="fue">Fuerzas</button>
+        <button data-t="ene">Energía</button>
+        <button data-t="ele">Electricidad</button>
+      </div>
+      <button class="btn" onclick="startGame()">¡Jugar!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <h1 style="font-size:1.2rem;margin-bottom:0.6rem">Memorama</h1>
+      <div class="board" id="board"></div>
+    </div>
+
+    <div id="winScreen" class="win" style="display:none">
+      <div style="font-size:2.5rem">🏆</div>
+      <h1>¡Completado!</h1>
+      <p id="winMsg" style="color:#c4b5fd"></p>
+      <button class="btn" onclick="location.reload()">Otra partida</button>
+      <a href="juegos.html" style="display:inline-block;margin-top:0.8rem;color:#a78bfa;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <script>
+    const PAIRS = {
+      mix: [
+        ['MRU', 'Velocidad constante'],
+        ['MRUA', 'Aceleración constante'],
+        ['F = m·a', '2ª ley de Newton'],
+        ['Inercia', '1ª ley de Newton'],
+        ['Acción-reacción', '3ª ley de Newton'],
+        ['P = m·g', 'Peso'],
+        ['E_c = ½mv²', 'Energía cinética'],
+        ['E_p = mgh', 'Energía potencial']
+      ],
+      mov: [
+        ['Desplazamiento', 'Vector · Δx'],
+        ['Distancia', 'Escalar · trayectoria'],
+        ['Rapidez', 'Distancia / tiempo'],
+        ['Velocidad', 'Desplazamiento / tiempo'],
+        ['Aceleración', 'Δv / Δt'],
+        ['Caída libre', 'a ≈ 9.8 m/s²'],
+        ['x = v·t', 'MRU (x₀=0)'],
+        ['v = v₀+at', 'MRUA']
+      ],
+      fue: [
+        ['Newton (N)', 'Unidad de fuerza'],
+        ['F_R = 0', 'Equilibrio'],
+        ['Peso', 'Fuerza gravitatoria'],
+        ['Masa', 'Inercia (kg)'],
+        ['Fricción', 'Se opone al deslizamiento'],
+        ['Normal', 'Perpendicular a la superficie'],
+        ['F = m·a', '2ª ley'],
+        ['Par de fuerzas', '3ª ley']
+      ],
+      ene: [
+        ['Joule (J)', 'Unidad de energía'],
+        ['E_c', '½ m v²'],
+        ['E_p', 'm g h'],
+        ['E_m', 'E_c + E_p'],
+        ['Conservación', 'E_m constante (sin fricción)'],
+        ['Trabajo', 'F · d'],
+        ['Calor', 'Energía transferida'],
+        ['Potencia', 'Energía / tiempo']
+      ],
+      ele: [
+        ['Ampere (A)', 'Corriente'],
+        ['Volt (V)', 'Voltaje'],
+        ['Ohm (Ω)', 'Resistencia'],
+        ['V = I·R', 'Ley de Ohm'],
+        ['Conductor', 'Cobre, aluminio'],
+        ['Aislante', 'Goma, plástico'],
+        ['Inducción', 'Faraday'],
+        ['Campo magnético', 'Imanes y corrientes']
+      ]
+    };
+
+    let theme = 'mix';
+    let cards = [];
+    let flipped = [];
+    let lock = false;
+    let moves = 0;
+    let matched = 0;
+
+    document.querySelectorAll('#themePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#themePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        theme = b.dataset.t;
+      };
+    });
+
+    function shuffle(a) {
+      const arr = a.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startGame() {
+      const pairs = PAIRS[theme] || PAIRS.mix;
+      cards = [];
+      pairs.forEach((p, i) => {
+        cards.push({ id: i, text: p[0], pair: i });
+        cards.push({ id: i + 100, text: p[1], pair: i });
+      });
+      cards = shuffle(cards);
+      flipped = [];
+      lock = false;
+      moves = 0;
+      matched = 0;
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('winScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      document.getElementById('hud').style.display = 'flex';
+      updateHud();
+      renderBoard();
+    }
+
+    function updateHud() {
+      document.getElementById('moves').textContent = moves + ' movimientos';
+      document.getElementById('pairs').textContent = matched + ' / 8 pares';
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      cards.forEach((c, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'card' + (c.matched ? ' matched flipped' : '');
+        btn.dataset.idx = idx;
+        btn.innerHTML = `
+          <div class="card-inner">
+            <div class="face back">⚛</div>
+            <div class="face front">${c.text}</div>
+          </div>`;
+        btn.onclick = () => flip(idx);
+        board.appendChild(btn);
+      });
+    }
+
+    function flip(idx) {
+      if (lock) return;
+      const c = cards[idx];
+      if (c.matched) return;
+      const el = document.querySelectorAll('.card')[idx];
+      if (el.classList.contains('flipped')) return;
+      if (flipped.length === 1 && flipped[0] === idx) return;
+
+      el.classList.add('flipped');
+      flipped.push(idx);
+
+      if (flipped.length === 2) {
+        moves++;
+        updateHud();
+        lock = true;
+        const a = cards[flipped[0]];
+        const b = cards[flipped[1]];
+        if (a.pair === b.pair) {
+          a.matched = b.matched = true;
+          document.querySelectorAll('.card')[flipped[0]].classList.add('matched');
+          document.querySelectorAll('.card')[flipped[1]].classList.add('matched');
+          matched++;
+          flipped = [];
+          lock = false;
+          updateHud();
+          if (matched === 8) {
+            setTimeout(() => {
+              document.getElementById('gameScreen').style.display = 'none';
+              document.getElementById('hud').style.display = 'none';
+              document.getElementById('winScreen').style.display = 'block';
+              document.getElementById('winMsg').textContent =
+                'Lo lograste en ' + moves + ' movimientos. ' +
+                (moves <= 14 ? '¡Memoria excelente!' : moves <= 22 ? '¡Muy bien!' : '¡Sigue practicando!');
+            }, 500);
+          }
+        } else {
+          setTimeout(() => {
+            document.querySelectorAll('.card')[flipped[0]].classList.remove('flipped');
+            document.querySelectorAll('.card')[flipped[1]].classList.remove('flipped');
+            flipped = [];
+            lock = false;
+          }, 800);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
