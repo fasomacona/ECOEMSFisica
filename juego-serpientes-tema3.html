@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Serpientes y Escaleras · Tema 3 · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0f1a12; color: #ecfdf5; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0.65rem 0.8rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap; gap: 0.35rem; }
+    .top a { color: #6ee7b7; font-weight: 600; text-decoration: none; }
+    h1 {
+      text-align: center; font-size: 1.25rem; margin: 0.1rem 0 0.45rem;
+      background: linear-gradient(90deg, #4ade80, #fbbf24);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .names {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.45rem; align-items: center; margin: 0.65rem 0;
+    }
+    .names input {
+      width: 100%; padding: 0.55rem; border-radius: 10px; border: 2px solid #166534;
+      background: #14532d; color: white; font-weight: 700; text-align: center; font-size: 0.92rem;
+    }
+    .vs { font-weight: 900; color: #fbbf24; }
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      margin-bottom: 0.4rem; font-weight: 700; font-size: 0.78rem;
+    }
+    .hud span {
+      background: #14532d; border: 1px solid #22c55e; padding: 0.3rem 0.4rem;
+      border-radius: 8px; text-align: center;
+    }
+    .hud .timer {
+      grid-column: 1 / -1; background: #1e1b4b; border-color: #a78bfa;
+      color: #e9d5ff; font-size: 1.02rem;
+    }
+    .hud .timer.warn { border-color: #fbbf24; color: #fde68a; }
+    .hud .timer.danger { border-color: #ef4444; color: #fca5a5; }
+    .turn-banner {
+      text-align: center; font-weight: 800; padding: 0.4rem; border-radius: 10px;
+      margin-bottom: 0.45rem; font-size: 0.88rem;
+    }
+    .turn-banner.p0 { background: rgba(74,222,128,0.2); color: #86efac; border: 2px solid #4ade80; }
+    .turn-banner.p1 { background: rgba(251,191,36,0.2); color: #fde68a; border: 2px solid #fbbf24; }
+
+    .board-wrap {
+      background: #14532d; border-radius: 12px; padding: 0.5rem;
+      border: 2px solid #22c55e; margin-bottom: 0.5rem;
+    }
+    .board {
+      display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px;
+      max-width: 460px; margin: 0 auto;
+    }
+    .sq {
+      aspect-ratio: 1; border-radius: 3px; background: #052e16;
+      border: 1px solid #166534; font-size: 0.52rem; font-weight: 700;
+      color: #86efac; display: flex; align-items: flex-start; justify-content: flex-start;
+      padding: 1px 2px; position: relative; line-height: 1.1;
+    }
+    .sq.light { background: #0a3d22; }
+    .sq.ladder { background: #1e3a5f; border-color: #38bdf8; }
+    .sq.snake { background: #4a1520; border-color: #f87171; }
+    .sq.prize { background: #3b2f0a; border-color: #fbbf24; }
+    .sq.punish { background: #3b0a2a; border-color: #e879f9; }
+    .sq.start { background: #365314; }
+    .sq.finish { background: #713f12; border-color: #fbbf24; color: #fde68a; }
+    .sq.hl {
+      box-shadow: 0 0 0 2px #fde68a; z-index: 2;
+    }
+    .tokens {
+      position: absolute; bottom: 1px; right: 1px; display: flex; gap: 1px;
+    }
+    .tok {
+      width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff;
+    }
+    .tok.p0 { background: #4ade80; }
+    .tok.p1 { background: #fbbf24; }
+
+    .legend {
+      display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;
+      font-size: 0.7rem; color: #a7f3d0; margin: 0.35rem 0 0.15rem;
+    }
+
+    .dice-area { text-align: center; margin: 0.5rem 0; }
+    .dice {
+      display: inline-flex; width: 64px; height: 64px; border-radius: 14px;
+      background: #fff; color: #14532d; font-size: 1.8rem; font-weight: 900;
+      align-items: center; justify-content: center; border: 3px solid #94a3b8;
+      margin: 0 0.35rem; vertical-align: middle; cursor: default;
+      user-select: none; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .dice.ready {
+      border-color: #fbbf24; cursor: pointer;
+      box-shadow: 0 0 14px rgba(251,191,36,0.55);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+    .dice.rolling {
+      animation: shake 0.45s linear infinite;
+      border-color: #4ade80;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes shake {
+      0% { transform: rotate(0deg) translateY(0); }
+      25% { transform: rotate(-12deg) translateY(-3px); }
+      50% { transform: rotate(12deg) translateY(2px); }
+      75% { transform: rotate(-8deg) translateY(-2px); }
+      100% { transform: rotate(0deg); }
+    }
+    .dice-hint {
+      font-size: 0.85rem; font-weight: 700; color: #fde68a; margin: 0.35rem 0;
+      min-height: 1.2rem;
+    }
+    .btn {
+      background: linear-gradient(90deg, #16a34a, #ca8a04); color: white;
+      border: none; padding: 0.7rem 1.15rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 0.95rem; margin: 0.2rem;
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #052e16; border: 2px solid #4ade80; border-radius: 16px;
+      padding: 1.05rem; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto;
+    }
+    .modal.msg-modal { border-color: #fbbf24; text-align: center; cursor: pointer; }
+    .modal.msg-modal .msg-icon { font-size: 2.2rem; margin-bottom: 0.35rem; }
+    .modal.msg-modal .msg-body {
+      font-size: 1.05rem; font-weight: 700; line-height: 1.4; color: #ecfdf5; margin: 0.4rem 0 0.7rem;
+    }
+    .modal.msg-modal .msg-tap {
+      font-size: 0.8rem; color: #a7f3d0; font-weight: 600;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; gap: 0.45rem; }
+    .modal h3 { margin: 0; color: #86efac; font-size: 0.86rem; }
+    .tag {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      background: #14532d; color: #bbf7d0; padding: 0.12rem 0.45rem; border-radius: 6px;
+      margin-bottom: 0.3rem;
+    }
+    .q-timer {
+      background: #0f1a12; color: #fbbf24; font-weight: 800;
+      padding: 0.22rem 0.5rem; border-radius: 8px; font-size: 0.88rem;
+      border: 1px solid #a78bfa; min-width: 2.6rem; text-align: center;
+    }
+    .q-timer.low { color: #fca5a5; border-color: #ef4444; }
+    .modal p { margin: 0 0 0.65rem; font-size: 0.98rem; font-weight: 600; line-height: 1.35; }
+    .q-opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.35rem;
+      padding: 0.55rem 0.7rem; border-radius: 10px; border: 2px solid #166534;
+      background: #14532d; color: white; font-size: 0.88rem; cursor: pointer; font-weight: 500;
+    }
+    .q-opt:hover:not(:disabled) { border-color: #4ade80; }
+    .q-opt.ok { border-color: #10b981; background: #064e3b; }
+    .q-opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .q-fb { margin-top: 0.35rem; font-weight: 700; font-size: 0.84rem; min-height: 1.05rem; }
+
+    .start, .end {
+      text-align: center; background: #14532d; border-radius: 16px;
+      padding: 1.2rem 1rem; border: 2px solid #22c55e;
+    }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.45rem 0; }
+    .opts-row button {
+      padding: 0.35rem 0.65rem; border-radius: 999px; border: 2px solid #166534;
+      background: #052e16; color: #bbf7d0; font-weight: 700; cursor: pointer; font-size: 0.78rem;
+    }
+    .opts-row button.on { background: #16a34a; border-color: #86efac; color: white; }
+    .info { font-size: 0.84rem; color: #86efac; line-height: 1.4; }
+    .author { color: #6b7280; font-size: 0.76rem; margin-top: 0.7rem; }
+    .log {
+      max-height: 72px; overflow-y: auto; font-size: 0.74rem; color: #a7f3d0;
+      background: #052e16; border-radius: 8px; padding: 0.35rem 0.5rem; margin-top: 0.35rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#fbbf24">Tema 3 · Tablero</span>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.1rem">🐍🪜</div>
+      <h1>Serpientes y escaleras</h1>
+      <p class="info">
+        Acierto → aparecen los <strong>2 dados</strong> (tócalos para lanzar).<br>
+        Fallo → pasa el turno.<br>
+        Avance, premios y castigos se muestran <strong>paso a paso</strong> (toca el mensaje para continuar).
+      </p>
+      <div class="names">
+        <input id="name0" type="text" value="Jugador 1" maxlength="14" />
+        <span class="vs">VS</span>
+        <input id="name1" type="text" value="Jugador 2" maxlength="14" />
+      </div>
+      <p style="margin:0.4rem 0 0.15rem;font-weight:700;color:#bbf7d0">Tiempo por pregunta</p>
+      <div class="opts-row" id="qTimePick">
+        <button type="button" data-s="15">15 s</button>
+        <button type="button" data-s="20" class="on">20 s</button>
+        <button type="button" data-s="30">30 s</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <p style="margin:0.4rem 0 0.15rem;font-weight:700;color:#bbf7d0">Tiempo total</p>
+      <div class="opts-row" id="gameTimePick">
+        <button type="button" data-s="480">8 min</button>
+        <button type="button" data-s="600" class="on">10 min</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <button class="btn" onclick="startGame()">¡Jugar!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <div class="hud">
+        <span class="timer" id="gameTimer">⏱ 10:00</span>
+        <span id="pos0">J1: 0</span>
+        <span id="pos1">J2: 0</span>
+      </div>
+      <div class="turn-banner p0" id="turnBanner">Turno</div>
+
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+        <div class="legend">
+          <span>🟦 Escalera</span>
+          <span>🟥 Serpiente</span>
+          <span>⭐ Premio</span>
+          <span>💥 Castigo</span>
+          <span>🟨 Meta</span>
+        </div>
+      </div>
+
+      <div class="dice-area">
+        <div class="dice" id="dice1">?</div>
+        <div class="dice" id="dice2">?</div>
+        <div class="dice-hint" id="diceHint"></div>
+        <button class="btn" id="playBtn" onclick="askToRoll()">❓ Contestar pregunta</button>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div id="endScreen" class="end" style="display:none">
+      <div style="font-size:2.2rem" id="endEmoji">🏆</div>
+      <h1 id="endTitle">¡Ganaste!</h1>
+      <p id="endMsg" style="color:#86efac"></p>
+      <button class="btn" onclick="location.reload()">Nueva partida</button>
+      <br />
+      <a href="juegos.html" style="color:#6ee7b7;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <!-- Pregunta -->
+  <div class="overlay" id="overlay">
+    <div class="modal" id="qModal">
+      <div class="modal-top">
+        <h3 id="modalTitle">⚡ Pregunta · Tema 3</h3>
+        <div class="q-timer" id="qTimer">20</div>
+      </div>
+      <span class="tag" id="qTag">Tema 3</span>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <!-- Mensajes paso a paso (se cierran al tocar) -->
+  <div class="overlay" id="msgOverlay">
+    <div class="modal msg-modal" id="msgModal" onclick="dismissMsg()">
+      <div class="msg-icon" id="msgIcon">🎲</div>
+      <div class="msg-body" id="msgBody">Mensaje</div>
+      <div class="msg-tap">👆 Toca para continuar</div>
+    </div>
+  </div>
+
+  <script>
+    const LADDERS = { 4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91 };
+    const SNAKES  = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
+    const PRIZES = {
+      6:  { type: 'bonus', n: 3,  icon: '⭐', msg: '¡Tesoro! Avanzas 3 casillas extra' },
+      15: { type: 'turn',       icon: '⭐', msg: '¡Dado de la suerte! Conservas el turno' },
+      25: { type: 'bonus', n: 5,  icon: '⭐', msg: '¡Cofre! Avanzas 5 casillas extra' },
+      36: { type: 'skip',       icon: '⭐', msg: '¡Rayo! El rival perderá su próximo turno' },
+      48: { type: 'bonus', n: 4,  icon: '⭐', msg: '¡Brújula! Avanzas 4 casillas extra' },
+      66: { type: 'turn',       icon: '⭐', msg: '¡Viento a favor! Conservas el turno' },
+      80: { type: 'bonus', n: 2,  icon: '⭐', msg: '¡Mapa! Avanzas 2 casillas extra' }
+    };
+    const PUNISH = {
+      12: { type: 'back', n: 3,  icon: '💥', msg: 'Tormenta: retrocedes 3 casillas' },
+      22: { type: 'back', n: 5,  icon: '💥', msg: 'Hoyo: retrocedes 5 casillas' },
+      33: { type: 'skip_me',     icon: '💥', msg: 'Atascado: perderás tu próximo turno' },
+      45: { type: 'back', n: 4,  icon: '💥', msg: 'Arena movediza: retrocedes 4' },
+      57: { type: 'back', n: 6,  icon: '💥', msg: 'Temporal: retrocedes 6 casillas' },
+      72: { type: 'skip_me',     icon: '💥', msg: 'Niebla: perderás tu próximo turno' },
+      88: { type: 'back', n: 8,  icon: '💥', msg: 'Naufragio: retrocedes 8 casillas' }
+    };
+
+    const QUESTIONS = [
+      { tag: 'Temperatura', q: 'La temperatura mide…', opts: ['El calor total', 'El grado de agitación molecular', 'Solo la masa', 'La presión'], ok: 1 },
+      { tag: 'Temperatura', q: 'Escala absoluta de temperatura:', opts: ['Celsius', 'Fahrenheit', 'Kelvin', 'Rankine de cocina'], ok: 2 },
+      { tag: 'Temperatura', q: '0 °C equivale aproximadamente a…', opts: ['0 K', '100 K', '273 K', '373 K'], ok: 2 },
+      { tag: 'Temperatura', q: '100 °C en kelvin ≈', opts: ['100 K', '173 K', '373 K', '273 K'], ok: 2 },
+      { tag: 'Calor', q: 'El calor es…', opts: ['Lo mismo que temperatura', 'Energía transferida por diferencia de T', 'Una fuerza', 'Solo luz'], ok: 1 },
+      { tag: 'Calor', q: 'Unidad de calor/energía en el SI:', opts: ['Newton', 'Joule', 'Pascal', 'Ampere'], ok: 1 },
+      { tag: 'Calor', q: 'Formas de transferencia de calor:', opts: ['Solo fricción', 'Conducción, convección y radiación', 'Solo Ohm', 'Solo Pascal'], ok: 1 },
+      { tag: 'Calor', q: 'Al calentar un sólido, en general…', opts: ['Se contrae', 'Se dilata', 'No cambia', 'Pierde masa'], ok: 1 },
+      { tag: 'Presión', q: 'P = F/A es la…', opts: ['Potencia', 'Presión', 'Densidad', 'Temperatura'], ok: 1 },
+      { tag: 'Presión', q: 'Unidad de presión en el SI:', opts: ['Newton', 'Pascal', 'Joule', 'Watt'], ok: 1 },
+      { tag: 'Presión', q: '1 Pa equivale a…', opts: ['1 N/m²', '1 N·m', '1 kg/m³', '1 J/s'], ok: 0 },
+      { tag: 'Presión', q: 'Misma fuerza, menor área → presión…', opts: ['Menor', 'Mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Presión', q: 'La presión hidrostática aumenta con…', opts: ['La altura sobre el líquido', 'La profundidad', 'El color', 'La luz'], ok: 1 },
+      { tag: 'Pascal', q: 'Principio de Pascal: la presión en un fluido confinado…', opts: ['Solo baja', 'Se transmite en todas direcciones', 'No existe', 'Solo hacia abajo'], ok: 1 },
+      { tag: 'Pascal', q: 'En una prensa, si A₂ = 10·A₁, F₂ es…', opts: ['10 veces menor', '10 veces mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Pascal', q: 'Una prensa hidráulica multiplica…', opts: ['La masa', 'La fuerza (áreas distintas)', 'La temperatura', 'El color'], ok: 1 },
+      { tag: 'Densidad', q: 'Densidad ρ =', opts: ['m/V', 'V/m', 'F/A', 'm·g'], ok: 0 },
+      { tag: 'Densidad', q: 'Unidad típica de densidad:', opts: ['N', 'kg/m³', 'Pa', 'J'], ok: 1 },
+      { tag: 'Arquímedes', q: 'El empuje es igual al…', opts: ['Peso del objeto en el aire', 'Peso del fluido desalojado', 'Volumen solo', 'Área'], ok: 1 },
+      { tag: 'Arquímedes', q: 'Un cuerpo flota si…', opts: ['Peso > empuje', 'Empuje ≥ peso', 'No hay fluido', 'Masa infinita'], ok: 1 },
+      { tag: 'Estados', q: 'Estados de agregación principales:', opts: ['Solo plasma', 'Sólido, líquido y gas', 'Solo vacío', 'Solo cristal'], ok: 1 },
+      { tag: 'Estados', q: 'Paso de líquido a gas:', opts: ['Fusión', 'Solidificación', 'Vaporización', 'Sublimación inversa'], ok: 2 },
+      { tag: 'Cinético', q: 'Teoría cinética: las partículas de un gas…', opts: ['Están fijas', 'Se mueven en todas direcciones', 'No tienen energía', 'Solo vibran en red'], ok: 1 },
+      { tag: 'Cargas', q: 'Cargas del mismo signo…', opts: ['Se atraen', 'Se repelen', 'No interactúan', 'Se anulan'], ok: 1 },
+      { tag: 'Cargas', q: 'Electrón y protón tienen cargas…', opts: ['Iguales', 'Opuestas', 'Nulas', 'Solo +'], ok: 1 },
+      { tag: 'Cargas', q: 'Formas de electrizar un cuerpo:', opts: ['Solo calentar', 'Fricción, contacto e inducción', 'Solo imantar', 'Solo comprimir'], ok: 1 },
+      { tag: 'Magnetismo', q: 'Los imanes tienen…', opts: ['Un solo polo', 'Polo norte y polo sur', 'Solo carga +', 'Solo calor'], ok: 1 },
+      { tag: 'Magnetismo', q: 'La Tierra se comporta como…', opts: ['Un condensador', 'Un gran imán', 'Solo un fluido', 'Un prisma'], ok: 1 },
+      { tag: 'Ohm', q: 'Ley de Ohm: V =', opts: ['I/R', 'I·R', 'I+R', 'R/I'], ok: 1 },
+      { tag: 'Ohm', q: 'Unidad de corriente:', opts: ['Volt', 'Ampere', 'Ohm', 'Watt'], ok: 1 },
+      { tag: 'Ohm', q: 'Unidad de resistencia:', opts: ['Volt', 'Ampere', 'Ohm (Ω)', 'Pascal'], ok: 2 },
+      { tag: 'Ohm', q: 'V = 12 V e I = 2 A → R =', opts: ['6 Ω', '24 Ω', '10 Ω', '0.17 Ω'], ok: 0 },
+      { tag: 'Ohm', q: 'R = 5 Ω e I = 3 A → V =', opts: ['8 V', '15 V', '2 V', '1.67 V'], ok: 1 },
+      { tag: 'Ohm', q: 'Mayor R, misma V → corriente…', opts: ['Mayor', 'Menor', 'Igual', 'Infinita'], ok: 1 },
+      { tag: 'Conductores', q: 'Buen conductor eléctrico:', opts: ['Goma', 'Cobre', 'Plástico', 'Vidrio seco'], ok: 1 },
+      { tag: 'Conductores', q: 'Aislante típico:', opts: ['Aluminio', 'Cobre', 'Goma / plástico', 'Hierro'], ok: 2 },
+      { tag: 'Fluidos', q: 'Un fluido es…', opts: ['Solo un gas', 'Líquido o gas que puede fluir', 'Solo sólido', 'Una fuerza'], ok: 1 },
+      { tag: 'Fluidos', q: 'En un líquido en reposo, la presión actúa…', opts: ['Solo hacia abajo', 'En todas direcciones', 'Solo hacia arriba', 'Solo en el aire'], ok: 1 },
+      { tag: 'Calor', q: 'Calor vs temperatura:', opts: ['Son sinónimos', 'Calor = energía transferida; T = agitación', 'T es fuerza', 'Calor solo en sólidos'], ok: 1 },
+      { tag: 'Cargas', q: 'Si un cuerpo gana electrones, su carga neta es…', opts: ['Positiva', 'Negativa', 'Siempre cero', 'Magnética'], ok: 1 }
+    ];
+
+    let names = ['Jugador 1', 'Jugador 2'];
+    let pos = [0, 0];
+    let turn = 0;
+    let skipNext = [false, false];
+    let qTimeLimit = 20;
+    let gameTimeLimit = 600;
+    let gameLeft = 600;
+    let gameTimerId = null;
+    let qTimerId = null;
+    let qLeft = 20;
+    let qUsed = [];
+    let gameOver = false;
+    let busy = false;
+    let diceReady = false;
+    let msgQueue = [];
+    let msgResolve = null;
+    let keepTurn = false;
+
+    document.querySelectorAll('#qTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#qTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); qTimeLimit = +b.dataset.s;
+      };
+    });
+    document.querySelectorAll('#gameTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#gameTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); gameTimeLimit = +b.dataset.s;
+      };
+    });
+
+    function fmt(sec) {
+      sec = Math.max(0, sec);
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function log(msg) {
+      const el = document.getElementById('log');
+      el.innerHTML = '<div>' + msg + '</div>' + el.innerHTML;
+    }
+
+    // Mensajes paso a paso: se quedan hasta que el usuario toque
+    function showMsg(icon, text) {
+      return new Promise(resolve => {
+        msgQueue.push({ icon, text, resolve });
+        if (msgQueue.length === 1) showNextMsg();
+      });
+    }
+
+    function showNextMsg() {
+      if (!msgQueue.length) return;
+      const m = msgQueue[0];
+      document.getElementById('msgIcon').textContent = m.icon;
+      document.getElementById('msgBody').textContent = m.text;
+      document.getElementById('msgOverlay').classList.add('show');
+      msgResolve = m.resolve;
+    }
+
+    function dismissMsg() {
+      document.getElementById('msgOverlay').classList.remove('show');
+      if (msgResolve) {
+        const r = msgResolve;
+        msgResolve = null;
+        msgQueue.shift();
+        r();
+        if (msgQueue.length) setTimeout(showNextMsg, 180);
+      }
+    }
+
+    function cellIndex(num) {
+      const n = num - 1;
+      const rowFromBottom = Math.floor(n / 10);
+      const rowFromTop = 9 - rowFromBottom;
+      let col = n % 10;
+      if (rowFromBottom % 2 === 1) col = 9 - col;
+      return rowFromTop * 10 + col;
+    }
+
+    function buildBoard() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      const cells = Array(100);
+      for (let num = 1; num <= 100; num++) {
+        const idx = cellIndex(num);
+        const d = document.createElement('div');
+        d.className = 'sq' + (num % 2 === 0 ? ' light' : '');
+        d.id = 'sq' + num;
+        if (LADDERS[num]) d.classList.add('ladder');
+        if (SNAKES[num]) d.classList.add('snake');
+        if (PRIZES[num]) d.classList.add('prize');
+        if (PUNISH[num]) d.classList.add('punish');
+        if (num === 1) d.classList.add('start');
+        if (num === 100) d.classList.add('finish');
+        let label = '' + num;
+        if (LADDERS[num]) label += '🪜';
+        if (SNAKES[num]) label += '🐍';
+        if (PRIZES[num]) label += '⭐';
+        if (PUNISH[num]) label += '💥';
+        d.innerHTML = label + '<div class="tokens" id="tok' + num + '"></div>';
+        cells[idx] = d;
+      }
+      cells.forEach(c => board.appendChild(c));
+      placeTokens();
+    }
+
+    function placeTokens() {
+      for (let n = 1; n <= 100; n++) {
+        const t = document.getElementById('tok' + n);
+        if (t) t.innerHTML = '';
+        const sq = document.getElementById('sq' + n);
+        if (sq) sq.classList.remove('hl');
+      }
+      [0, 1].forEach(p => {
+        if (pos[p] === 0) {
+          const t1 = document.getElementById('tok1');
+          if (t1) {
+            const span = document.createElement('div');
+            span.className = 'tok p' + p;
+            t1.appendChild(span);
+          }
+          return;
+        }
+        const t = document.getElementById('tok' + pos[p]);
+        if (!t) return;
+        const span = document.createElement('div');
+        span.className = 'tok p' + p;
+        t.appendChild(span);
+        if (p === turn) {
+          const sq = document.getElementById('sq' + pos[p]);
+          if (sq) sq.classList.add('hl');
+        }
+      });
+    }
+
+    function startGame() {
+      names[0] = (document.getElementById('name0').value || 'Jugador 1').trim();
+      names[1] = (document.getElementById('name1').value || 'Jugador 2').trim();
+      pos = [0, 0];
+      skipNext = [false, false];
+      turn = Math.random() < 0.5 ? 0 : 1;
+      qUsed = [];
+      gameOver = false;
+      busy = false;
+      diceReady = false;
+      keepTurn = false;
+      msgQueue = [];
+      gameLeft = gameTimeLimit || 99999;
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      document.getElementById('log').innerHTML = '';
+      resetDice();
+      buildBoard();
+      updateUI();
+      clearInterval(gameTimerId);
+      if (gameTimeLimit > 0) {
+        tickTimer();
+        gameTimerId = setInterval(() => {
+          gameLeft--;
+          tickTimer();
+          if (gameLeft <= 0) finish(true);
+        }, 1000);
+      } else {
+        document.getElementById('gameTimer').textContent = '⏱ Libre';
+      }
+      log('🎲 Empieza ' + names[turn]);
+    }
+
+    function tickTimer() {
+      const el = document.getElementById('gameTimer');
+      el.textContent = '⏱ ' + fmt(gameLeft);
+      el.className = 'timer';
+      if (gameLeft <= 30) el.classList.add('danger');
+      else if (gameLeft <= 60) el.classList.add('warn');
+    }
+
+    function resetDice() {
+      diceReady = false;
+      const d1 = document.getElementById('dice1');
+      const d2 = document.getElementById('dice2');
+      d1.textContent = '?';
+      d2.textContent = '?';
+      d1.className = 'dice';
+      d2.className = 'dice';
+      d1.onclick = null;
+      d2.onclick = null;
+      document.getElementById('diceHint').textContent = '';
+    }
+
+    function enableDice() {
+      diceReady = true;
+      const d1 = document.getElementById('dice1');
+      const d2 = document.getElementById('dice2');
+      d1.textContent = '?';
+      d2.textContent = '?';
+      d1.className = 'dice ready';
+      d2.className = 'dice ready';
+      d1.onclick = rollDice;
+      d2.onclick = rollDice;
+      document.getElementById('diceHint').textContent = '👆 Toca los dados para lanzarlos';
+    }
+
+    function updateUI() {
+      const b = document.getElementById('turnBanner');
+      b.className = 'turn-banner p' + turn;
+      b.textContent = 'Turno de ' + names[turn] + (skipNext[turn] ? ' · (castigo)' : '');
+      document.getElementById('pos0').textContent = names[0] + ': ' + pos[0];
+      document.getElementById('pos1').textContent = names[1] + ': ' + pos[1];
+      document.getElementById('playBtn').disabled = busy || diceReady;
+      placeTokens();
+
+      if (skipNext[turn] && !busy && !gameOver && !diceReady) {
+        busy = true;
+        document.getElementById('playBtn').disabled = true;
+        showMsg('⏭️', names[turn] + ' está castigado y pierde este turno')
+          .then(() => {
+            log(names[turn] + ' ⏭️ pierde turno');
+            skipNext[turn] = false;
+            turn = 1 - turn;
+            busy = false;
+            updateUI();
+          });
+      }
+    }
+
+    function askToRoll() {
+      if (gameOver || busy || diceReady || skipNext[turn]) return;
+      busy = true;
+      document.getElementById('playBtn').disabled = true;
+      showQuestion();
+    }
+
+    function randomQ() {
+      let pool = QUESTIONS.map((_, i) => i).filter(i => !qUsed.includes(i));
+      if (!pool.length) { qUsed = []; pool = QUESTIONS.map((_, i) => i); }
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      qUsed.push(i);
+      return QUESTIONS[i];
+    }
+
+    function showQuestion() {
+      const q = randomQ();
+      document.getElementById('modalTitle').textContent = '⚡ ' + names[turn] + ' · pregunta';
+      document.getElementById('qTag').textContent = q.tag;
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      document.getElementById('qFb').textContent = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        b.textContent = o;
+        b.onclick = () => answerQ(i, q);
+        box.appendChild(b);
+      });
+      document.getElementById('overlay').classList.add('show');
+      clearInterval(qTimerId);
+      const qEl = document.getElementById('qTimer');
+      if (qTimeLimit > 0) {
+        qLeft = qTimeLimit;
+        qEl.textContent = qLeft + ' s';
+        qEl.className = 'q-timer';
+        qTimerId = setInterval(() => {
+          qLeft--;
+          qEl.textContent = qLeft + ' s';
+          if (qLeft <= 5) qEl.classList.add('low');
+          if (qLeft <= 0) {
+            clearInterval(qTimerId);
+            onWrong('⏱ Se acabó el tiempo');
+          }
+        }, 1000);
+      } else {
+        qEl.textContent = '∞';
+        qEl.className = 'q-timer';
+      }
+    }
+
+    function answerQ(i, q) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      if (i === q.ok) {
+        document.getElementById('qFb').style.color = '#6ee7b7';
+        document.getElementById('qFb').textContent = '✅ ¡Correcto!';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          onCorrect();
+        }, 550);
+      } else {
+        document.getElementById('qFb').style.color = '#fca5a5';
+        document.getElementById('qFb').textContent = '❌ Correcta: ' + q.opts[q.ok];
+        setTimeout(() => onWrong(null), 1000);
+      }
+    }
+
+    function onWrong(timeMsg) {
+      document.getElementById('overlay').classList.remove('show');
+      const text = timeMsg || (names[turn] + ' falló la pregunta. Pasa el turno a ' + names[1 - turn]);
+      showMsg('❌', text).then(() => {
+        log(names[turn] + ' ❌ sin dados');
+        turn = 1 - turn;
+        busy = false;
+        updateUI();
+      });
+    }
+
+    function onCorrect() {
+      showMsg('✅', '¡Correcto, ' + names[turn] + '! Ahora toca los dados para lanzarlos')
+        .then(() => {
+          enableDice();
+          // busy stays true until dice resolved
+        });
+    }
+
+    function rollDice() {
+      if (!diceReady || gameOver) return;
+      diceReady = false;
+      const d1 = document.getElementById('dice1');
+      const d2 = document.getElementById('dice2');
+      d1.onclick = null;
+      d2.onclick = null;
+      d1.className = 'dice rolling';
+      d2.className = 'dice rolling';
+      document.getElementById('diceHint').textContent = 'Lanzando…';
+
+      let ticks = 0;
+      const anim = setInterval(() => {
+        d1.textContent = 1 + Math.floor(Math.random() * 6);
+        d2.textContent = 1 + Math.floor(Math.random() * 6);
+        ticks++;
+        if (ticks >= 10) {
+          clearInterval(anim);
+          const v1 = 1 + Math.floor(Math.random() * 6);
+          const v2 = 1 + Math.floor(Math.random() * 6);
+          d1.textContent = v1;
+          d2.textContent = v2;
+          d1.className = 'dice';
+          d2.className = 'dice';
+          document.getElementById('diceHint').textContent = '';
+          resolveMove(v1, v2);
+        }
+      }, 70);
+    }
+
+    async function resolveMove(v1, v2) {
+      const total = v1 + v2;
+      const isDouble = v1 === v2;
+      keepTurn = false;
+
+      await showMsg('🎲', names[turn] + ' sacó ' + v1 + ' + ' + v2 + ' = ' + total);
+
+      let from = pos[turn];
+      let to = from + total;
+
+      if (to > 100) {
+        await showMsg('🚧', 'Sacaste ' + total + ' y te pasas de 100. Necesitas el número exacto. No avanzas.');
+        log(names[turn] + ' 🎲 ' + total + ' (no entra)');
+        endTurn(false);
+        return;
+      }
+
+      pos[turn] = to;
+      placeTokens();
+      await showMsg('👟', names[turn] + ' avanza de ' + from + ' a ' + to);
+      log(names[turn] + ' 🎲 ' + v1 + '+' + v2 + '=' + total + ' → ' + to);
+
+      // Escalera o serpiente
+      if (LADDERS[to]) {
+        const dest = LADDERS[to];
+        await showMsg('🪜', '¡Escalera! Subes de ' + to + ' a ' + dest);
+        pos[turn] = dest;
+        placeTokens();
+        to = dest;
+        log(names[turn] + ' 🪜 → ' + dest);
+      } else if (SNAKES[to]) {
+        const dest = SNAKES[to];
+        await showMsg('🐍', '¡Serpiente! Bajas de ' + to + ' a ' + dest);
+        pos[turn] = dest;
+        placeTokens();
+        to = dest;
+        log(names[turn] + ' 🐍 → ' + dest);
+      }
+
+      // Premio
+      if (PRIZES[to]) {
+        const p = PRIZES[to];
+        await showMsg(p.icon, p.msg);
+        if (p.type === 'bonus') {
+          const before = pos[turn];
+          pos[turn] = Math.min(100, pos[turn] + p.n);
+          placeTokens();
+          await showMsg('👟', 'Avanzas de ' + before + ' a ' + pos[turn]);
+          // check ladder/snake on new cell
+          const c = pos[turn];
+          if (LADDERS[c]) {
+            await showMsg('🪜', '¡Otra escalera! Subes a ' + LADDERS[c]);
+            pos[turn] = LADDERS[c];
+            placeTokens();
+          } else if (SNAKES[c]) {
+            await showMsg('🐍', '¡Serpiente! Bajas a ' + SNAKES[c]);
+            pos[turn] = SNAKES[c];
+            placeTokens();
+          }
+        } else if (p.type === 'turn') {
+          keepTurn = true;
+        } else if (p.type === 'skip') {
+          skipNext[1 - turn] = true;
+        }
+        log(names[turn] + ' ' + p.icon + ' ' + p.msg);
+      }
+
+      // Castigo
+      if (PUNISH[pos[turn]]) {
+        const p = PUNISH[pos[turn]];
+        await showMsg(p.icon, p.msg);
+        if (p.type === 'back') {
+          const before = pos[turn];
+          pos[turn] = Math.max(0, pos[turn] - p.n);
+          placeTokens();
+          await showMsg('👟', 'Retrocedes de ' + before + ' a ' + pos[turn]);
+        } else if (p.type === 'skip_me') {
+          skipNext[turn] = true;
+        }
+        log(names[turn] + ' ' + p.icon + ' ' + p.msg);
+      }
+
+      if (pos[turn] >= 100) {
+        await showMsg('🏆', '¡' + names[turn] + ' llegó a la meta!');
+        finish(false);
+        return;
+      }
+
+      if (isDouble) {
+        await showMsg('🎲', '¡Dobles! Vuelves a jugar (nueva pregunta)');
+        keepTurn = true;
+      }
+
+      endTurn(keepTurn);
+    }
+
+    function endTurn(keep) {
+      resetDice();
+      if (!keep) turn = 1 - turn;
+      busy = false;
+      updateUI();
+    }
+
+    function finish(byTime) {
+      if (gameOver) return;
+      gameOver = true;
+      busy = true;
+      diceReady = false;
+      clearInterval(gameTimerId);
+      clearInterval(qTimerId);
+      document.getElementById('overlay').classList.remove('show');
+      document.getElementById('msgOverlay').classList.remove('show');
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'block';
+
+      let winner = -1;
+      if (!byTime) winner = turn;
+      else {
+        if (pos[0] > pos[1]) winner = 0;
+        else if (pos[1] > pos[0]) winner = 1;
+      }
+
+      if (winner < 0) {
+        document.getElementById('endEmoji').textContent = '🤝';
+        document.getElementById('endTitle').textContent = '¡Empate!';
+        document.getElementById('endMsg').textContent = names[0] + ' casilla ' + pos[0] + ' · ' + names[1] + ' casilla ' + pos[1];
+      } else {
+        document.getElementById('endEmoji').textContent = '🏆';
+        document.getElementById('endTitle').textContent = '¡Gana ' + names[winner] + '!';
+        document.getElementById('endMsg').textContent =
+          names[0] + ': casilla ' + pos[0] + ' · ' + names[1] + ': casilla ' + pos[1] +
+          (byTime ? ' · Por tiempo' : ' · Llegó a la meta');
+      }
+    }
+  </script>
+</body>
+</html>

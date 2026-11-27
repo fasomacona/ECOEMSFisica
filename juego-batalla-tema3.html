@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Batalla Naval · Bloque 3 · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #0a1628; color: #e0f2fe; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0.7rem 0.85rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.4rem; }
+    .top a { color: #7dd3fc; font-weight: 600; text-decoration: none; }
+    h1 {
+      text-align: center; font-size: 1.25rem; margin: 0.15rem 0 0.45rem;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .names {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem; align-items: center; margin: 0.75rem 0;
+    }
+    .names input {
+      width: 100%; padding: 0.6rem; border-radius: 10px; border: 2px solid #0369a1;
+      background: #0f2744; color: white; font-weight: 700; text-align: center; font-size: 0.95rem;
+    }
+    .vs { font-weight: 900; color: #fbbf24; }
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      margin-bottom: 0.45rem; font-weight: 700; font-size: 0.8rem;
+    }
+    .hud span {
+      background: #0c4a6e; border: 1px solid #0284c7; padding: 0.3rem 0.45rem;
+      border-radius: 8px; text-align: center;
+    }
+    .hud .timer {
+      grid-column: 1 / -1; background: #1e1b4b; border-color: #a78bfa;
+      color: #e9d5ff; font-size: 1.05rem;
+    }
+    .hud .timer.warn { border-color: #fbbf24; color: #fde68a; }
+    .hud .timer.danger { border-color: #ef4444; color: #fca5a5; }
+    .turn-banner {
+      text-align: center; font-weight: 800; padding: 0.45rem; border-radius: 10px;
+      margin-bottom: 0.45rem; font-size: 0.9rem;
+    }
+    .turn-banner.p0 { background: rgba(34,211,238,0.22); color: #67e8f9; border: 2px solid #22d3ee; }
+    .turn-banner.p1 { background: rgba(167,139,250,0.22); color: #c4b5fd; border: 2px solid #a78bfa; }
+    .boards { display: grid; gap: 0.75rem; }
+    .board-box {
+      background: #0c4a6e; border-radius: 12px; padding: 0.5rem;
+      border: 2px solid #0369a1;
+    }
+    .board-box.attack { box-shadow: 0 0 0 2px #fbbf24; }
+    .board-box h3 { margin: 0 0 0.35rem; font-size: 0.82rem; text-align: center; }
+    .board-box.enemy h3 { color: #fdba74; }
+    .board-box.own h3 { color: #86efac; }
+    .grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+      max-width: 280px; margin: 0 auto;
+    }
+    .cell {
+      aspect-ratio: 1; border-radius: 4px; border: 2px solid #0369a1;
+      background: #075985; cursor: pointer; font-size: 0.8rem;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; padding: 0;
+    }
+    .cell:hover:not(:disabled) { background: #0ea5e9; border-color: #e0f2fe; }
+    .cell:disabled { cursor: default; }
+    .cell.miss { background: #1e293b; border-color: #475569; }
+    .cell.hit { background: #b91c1c; border-color: #f87171; }
+    .cell.sunk { background: #7f1d1d; border-color: #fbbf24; }
+    .msg { text-align: center; min-height: 1.2rem; font-weight: 700; margin: 0.35rem 0; color: #7dd3fc; font-size: 0.88rem; }
+    .msg.hit { color: #fca5a5; }
+    .msg.miss { color: #94a3b8; }
+    .msg.sunk { color: #fde68a; }
+    .legend {
+      display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;
+      font-size: 0.72rem; color: #94a3b8; margin: 0.3rem 0 0.5rem;
+    }
+    .legend i {
+      display: inline-block; width: 11px; height: 11px; border-radius: 2px;
+      vertical-align: middle; margin-right: 2px;
+    }
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #0f172a; border: 2px solid #22d3ee; border-radius: 16px;
+      padding: 1.05rem; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.5rem; }
+    .modal h3 { margin: 0; color: #67e8f9; font-size: 0.88rem; }
+    .tag {
+      display: inline-block; font-size: 0.72rem; font-weight: 700;
+      background: #0c4a6e; color: #a5f3fc; padding: 0.15rem 0.5rem; border-radius: 6px;
+      margin-bottom: 0.35rem;
+    }
+    .q-timer {
+      background: #1e1b4b; color: #fbbf24; font-weight: 800;
+      padding: 0.25rem 0.5rem; border-radius: 8px; font-size: 0.88rem;
+      border: 1px solid #a78bfa; min-width: 2.6rem; text-align: center;
+    }
+    .q-timer.low { color: #fca5a5; border-color: #ef4444; }
+    .modal p { margin: 0 0 0.7rem; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+    .q-opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.35rem;
+      padding: 0.55rem 0.75rem; border-radius: 10px; border: 2px solid #1e3a5f;
+      background: #0c4a6e; color: white; font-size: 0.9rem; cursor: pointer; font-weight: 500;
+    }
+    .q-opt:hover:not(:disabled) { border-color: #22d3ee; }
+    .q-opt.ok { border-color: #10b981; background: #064e3b; }
+    .q-opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .q-fb { margin-top: 0.4rem; font-weight: 700; font-size: 0.85rem; min-height: 1.1rem; }
+    .start, .end {
+      text-align: center; background: #0c4a6e; border-radius: 16px;
+      padding: 1.25rem 1rem; border: 2px solid #0284c7;
+    }
+    .btn {
+      background: linear-gradient(90deg, #0891b2, #7c3aed); color: white;
+      border: none; padding: 0.75rem 1.2rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 1rem; margin: 0.3rem;
+    }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.5rem 0; }
+    .opts-row button {
+      padding: 0.4rem 0.65rem; border-radius: 999px; border: 2px solid #0369a1;
+      background: #0f2744; color: #e0f2fe; font-weight: 700; cursor: pointer; font-size: 0.78rem;
+    }
+    .opts-row button.on { background: #0891b2; border-color: #67e8f9; }
+    .info { font-size: 0.84rem; color: #7dd3fc; line-height: 1.4; }
+    .author { color: #64748b; font-size: 0.78rem; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#a78bfa">Bloque 3 · 2 jugadores</span>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.1rem">⚔️🚢</div>
+      <h1>Batalla Naval · Bloque 3</h1>
+      <p class="info">
+        Cada jugador tiene <strong>su flota oculta</strong> (posiciones al azar y distintas).<br>
+        Nadie ve los barcos hasta tocarlos. Para disparar debes acertar una pregunta del <strong>Bloque 3</strong>:
+        calor, temperatura, presión, Pascal, estados de la materia, cargas, imanes y Ohm.
+      </p>
+      <div class="names">
+        <input id="name0" type="text" value="Jugador 1" maxlength="14" />
+        <span class="vs">VS</span>
+        <input id="name1" type="text" value="Jugador 2" maxlength="14" />
+      </div>
+      <p style="margin:0.45rem 0 0.2rem;font-weight:700;color:#bae6fd">Tiempo por pregunta</p>
+      <div class="opts-row" id="qTimePick">
+        <button type="button" data-s="15">15 s</button>
+        <button type="button" data-s="20" class="on">20 s</button>
+        <button type="button" data-s="30">30 s</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <p style="margin:0.45rem 0 0.2rem;font-weight:700;color:#bae6fd">Tiempo total</p>
+      <div class="opts-row" id="gameTimePick">
+        <button type="button" data-s="300">5 min</button>
+        <button type="button" data-s="480" class="on">8 min</button>
+        <button type="button" data-s="600">10 min</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <button class="btn" onclick="startBattle()">¡Comenzar!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <div class="hud">
+        <span class="timer" id="gameTimer">⏱ 08:00</span>
+        <span id="score0">J1</span>
+        <span id="score1">J2</span>
+      </div>
+      <div class="turn-banner p0" id="turnBanner">Turno</div>
+      <div class="msg" id="msg">Elige casilla en el tablero enemigo</div>
+      <div class="legend">
+        <span><i style="background:#075985;border:1px solid #0284c7"></i>Oculto</span>
+        <span><i style="background:#1e293b"></i>Agua</span>
+        <span><i style="background:#b91c1c"></i>Tocado</span>
+        <span><i style="background:#7f1d1d;border:1px solid #fbbf24"></i>Hundido</span>
+      </div>
+      <div class="boards">
+        <div class="board-box enemy attack" id="boxEnemy">
+          <h3 id="enemyTitle">Tablero enemigo (atacar aquí)</h3>
+          <div class="grid" id="enemyGrid"></div>
+        </div>
+        <div class="board-box own" id="boxOwn">
+          <h3 id="ownTitle">Daño en tu flota (barcos ocultos)</h3>
+          <div class="grid" id="ownGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="endScreen" class="end" style="display:none">
+      <div style="font-size:2.2rem" id="endEmoji">🏆</div>
+      <h1 id="endTitle">¡Victoria!</h1>
+      <p id="endMsg" style="color:#7dd3fc"></p>
+      <button class="btn" onclick="location.reload()">Nueva partida</button>
+      <br />
+      <a href="juegos.html" style="color:#7dd3fc;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="modalTitle">⚡ Pregunta · Bloque 3</h3>
+        <div class="q-timer" id="qTimer">20</div>
+      </div>
+      <span class="tag" id="qTag">Bloque 3</span>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <script>
+    const SIZE = 6;
+    const SHIP_SIZES = [4, 3, 2, 2];
+
+    // 45 preguntas Bloque 3 CONAMAT
+    const QUESTIONS = [
+      { tag: 'Temperatura', q: 'La temperatura mide…', opts: ['El calor total', 'El grado de agitación molecular', 'Solo la masa', 'La presión'], ok: 1 },
+      { tag: 'Temperatura', q: 'Escala absoluta:', opts: ['Celsius', 'Fahrenheit', 'Kelvin', 'Rankine de cocina'], ok: 2 },
+      { tag: 'Temperatura', q: '0 °C ≈', opts: ['0 K', '100 K', '273 K', '373 K'], ok: 2 },
+      { tag: 'Temperatura', q: '100 °C ≈', opts: ['100 K', '173 K', '373 K', '273 K'], ok: 2 },
+      { tag: 'Calor', q: 'El calor es…', opts: ['Igual a la temperatura', 'Energía transferida por diferencia de T', 'Una fuerza', 'Solo luz'], ok: 1 },
+      { tag: 'Calor', q: 'Unidad de calor en el SI:', opts: ['Newton', 'Joule', 'Pascal', 'Ampere'], ok: 1 },
+      { tag: 'Calor', q: 'Transferencia de calor:', opts: ['Solo fricción', 'Conducción, convección y radiación', 'Solo Pascal', 'Solo Ohm'], ok: 1 },
+      { tag: 'Calor', q: 'Al calentar un metal, en general…', opts: ['Se contrae', 'Se dilata', 'No cambia', 'Se hace gas al instante'], ok: 1 },
+      { tag: 'Calor', q: 'Calor vs temperatura:', opts: ['Son sinónimos', 'Calor = energía transferida; T = agitación', 'T es fuerza', 'Calor solo en sólidos'], ok: 1 },
+      { tag: 'Presión', q: 'P = F/A es…', opts: ['Potencia', 'Presión', 'Densidad', 'Temperatura'], ok: 1 },
+      { tag: 'Presión', q: 'Unidad de presión SI:', opts: ['Newton', 'Pascal', 'Joule', 'Watt'], ok: 1 },
+      { tag: 'Presión', q: '1 Pa =', opts: ['1 N/m²', '1 N·m', '1 kg/m³', '1 J/s'], ok: 0 },
+      { tag: 'Presión', q: 'Misma F, menor área → presión…', opts: ['Menor', 'Mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Presión', q: 'La presión hidrostática aumenta con…', opts: ['La altura sobre el líquido', 'La profundidad', 'El color', 'La luz'], ok: 1 },
+      { tag: 'Pascal', q: 'Principio de Pascal: la presión en un fluido confinado…', opts: ['Solo baja', 'Se transmite en todas direcciones', 'No existe', 'Solo hacia abajo'], ok: 1 },
+      { tag: 'Pascal', q: 'Si A₂ = 10·A₁ en una prensa, F₂ es…', opts: ['10 veces menor', '10 veces mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Pascal', q: 'Una prensa hidráulica multiplica…', opts: ['La masa', 'La fuerza (áreas distintas)', 'La temperatura', 'El color'], ok: 1 },
+      { tag: 'Densidad', q: 'Densidad ρ =', opts: ['m/V', 'V/m', 'F/A', 'm·g'], ok: 0 },
+      { tag: 'Densidad', q: 'Unidad típica de densidad:', opts: ['N', 'kg/m³', 'Pa', 'J'], ok: 1 },
+      { tag: 'Arquímedes', q: 'El empuje es igual al…', opts: ['Peso del objeto en el aire', 'Peso del fluido desalojado', 'Volumen solo', 'Área'], ok: 1 },
+      { tag: 'Arquímedes', q: 'Un cuerpo flota si…', opts: ['Peso > empuje', 'Empuje ≥ peso', 'No hay fluido', 'Masa infinita'], ok: 1 },
+      { tag: 'Estados', q: 'Estados de agregación principales:', opts: ['Solo plasma', 'Sólido, líquido y gas', 'Solo vacío', 'Solo cristal'], ok: 1 },
+      { tag: 'Estados', q: 'Paso de líquido a gas:', opts: ['Fusión', 'Solidificación', 'Vaporización', 'Sublimación inversa'], ok: 2 },
+      { tag: 'Estados', q: 'Paso de sólido a líquido:', opts: ['Condensación', 'Fusión', 'Sublimación', 'Solidificación'], ok: 1 },
+      { tag: 'Cinético', q: 'Teoría cinética: las partículas de un gas…', opts: ['Están fijas', 'Se mueven en todas direcciones', 'No tienen energía', 'Solo vibran en red'], ok: 1 },
+      { tag: 'Cinético', q: 'A mayor temperatura, las partículas…', opts: ['Se detienen', 'Se mueven más rápido en promedio', 'Desaparecen', 'Pierden masa'], ok: 1 },
+      { tag: 'Cargas', q: 'Cargas del mismo signo…', opts: ['Se atraen', 'Se repelen', 'No interactúan', 'Se anulan'], ok: 1 },
+      { tag: 'Cargas', q: 'Electrón y protón tienen cargas…', opts: ['Iguales', 'Opuestas', 'Nulas', 'Solo +'], ok: 1 },
+      { tag: 'Cargas', q: 'Formas de electrizar:', opts: ['Solo calentar', 'Fricción, contacto e inducción', 'Solo imantar', 'Solo comprimir'], ok: 1 },
+      { tag: 'Cargas', q: 'Átomo neutro tiene…', opts: ['Solo protones', 'Mismo número de e⁻ y p⁺', 'Solo neutrones', 'Carga +2'], ok: 1 },
+      { tag: 'Cargas', q: 'Si un cuerpo gana electrones, su carga es…', opts: ['Positiva', 'Negativa', 'Siempre cero', 'Magnética'], ok: 1 },
+      { tag: 'Magnetismo', q: 'Los imanes tienen…', opts: ['Un solo polo', 'Polo norte y polo sur', 'Solo carga +', 'Solo calor'], ok: 1 },
+      { tag: 'Magnetismo', q: 'La Tierra se comporta como…', opts: ['Un condensador', 'Un gran imán', 'Solo un fluido', 'Un prisma'], ok: 1 },
+      { tag: 'Magnetismo', q: 'Polos magnéticos iguales…', opts: ['Se atraen', 'Se repelen', 'No interactúan', 'Se funden'], ok: 1 },
+      { tag: 'Ohm', q: 'Ley de Ohm: V =', opts: ['I/R', 'I·R', 'I+R', 'R/I'], ok: 1 },
+      { tag: 'Ohm', q: 'Unidad de corriente:', opts: ['Volt', 'Ampere', 'Ohm', 'Watt'], ok: 1 },
+      { tag: 'Ohm', q: 'Unidad de resistencia:', opts: ['Volt', 'Ampere', 'Ohm (Ω)', 'Pascal'], ok: 2 },
+      { tag: 'Ohm', q: 'V = 12 V, I = 2 A → R =', opts: ['6 Ω', '24 Ω', '10 Ω', '0.17 Ω'], ok: 0 },
+      { tag: 'Ohm', q: 'R = 5 Ω, I = 3 A → V =', opts: ['8 V', '15 V', '2 V', '1.67 V'], ok: 1 },
+      { tag: 'Ohm', q: 'Mayor R, misma V → corriente…', opts: ['Mayor', 'Menor', 'Igual', 'Infinita'], ok: 1 },
+      { tag: 'Conductores', q: 'Buen conductor eléctrico:', opts: ['Goma', 'Cobre', 'Plástico', 'Vidrio seco'], ok: 1 },
+      { tag: 'Conductores', q: 'Aislante típico:', opts: ['Aluminio', 'Cobre', 'Goma / plástico', 'Hierro'], ok: 2 },
+      { tag: 'Fluidos', q: 'Un fluido es…', opts: ['Solo gas', 'Líquido o gas que puede fluir', 'Solo sólido', 'Una fuerza'], ok: 1 },
+      { tag: 'Fluidos', q: 'En un líquido en reposo, la presión actúa…', opts: ['Solo hacia abajo', 'En todas direcciones', 'Solo hacia arriba', 'Solo en el aire'], ok: 1 },
+      { tag: 'Presión', q: 'Un cuchillo corta mejor con filo de…', opts: ['Más área', 'Menos área (mayor presión)', 'Menos fuerza siempre', 'Más temperatura'], ok: 1 }
+    ];
+
+    let names = ['Jugador 1', 'Jugador 2'];
+    let players = [];
+    let turn = 0;
+    let pending = null;
+    let sunkBy = [0, 0];
+    let qTimeLimit = 20;
+    let gameTimeLimit = 480;
+    let gameLeft = 480;
+    let gameTimerId = null;
+    let qTimerId = null;
+    let qLeft = 20;
+    let qUsed = [];
+    let gameOver = false;
+
+    document.querySelectorAll('#qTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#qTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); qTimeLimit = +b.dataset.s;
+      };
+    });
+    document.querySelectorAll('#gameTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#gameTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); gameTimeLimit = +b.dataset.s;
+      };
+    });
+
+    function fmt(sec) {
+      sec = Math.max(0, sec);
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function emptyBoard() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+    function emptyRev() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill('none'));
+    }
+
+    function placeFleet() {
+      const board = emptyBoard();
+      const ships = [];
+      SHIP_SIZES.forEach((len, idx) => {
+        const id = idx + 1;
+        let placed = false;
+        for (let t = 0; t < 150 && !placed; t++) {
+          const horiz = Math.random() < 0.5;
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          const cells = [];
+          let ok = true;
+          for (let k = 0; k < len; k++) {
+            const rr = horiz ? r : r + k;
+            const cc = horiz ? c + k : c;
+            if (rr >= SIZE || cc >= SIZE || board[rr][cc] !== 0) { ok = false; break; }
+            cells.push({ r: rr, c: cc });
+          }
+          if (ok) {
+            cells.forEach(({ r, c }) => { board[r][c] = id; });
+            ships.push({ id, cells, hits: 0, len });
+            placed = true;
+          }
+        }
+      });
+      return { board, ships, revealed: emptyRev() };
+    }
+
+    function enemy() { return 1 - turn; }
+
+    function startBattle() {
+      names[0] = (document.getElementById('name0').value || 'Jugador 1').trim();
+      names[1] = (document.getElementById('name1').value || 'Jugador 2').trim();
+      players = [placeFleet(), placeFleet()];
+      turn = Math.random() < 0.5 ? 0 : 1;
+      sunkBy = [0, 0];
+      qUsed = [];
+      gameOver = false;
+      pending = null;
+      gameLeft = gameTimeLimit || 99999;
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      updateUI();
+      renderBoards();
+      clearInterval(gameTimerId);
+      if (gameTimeLimit > 0) {
+        tickTimer();
+        gameTimerId = setInterval(() => {
+          gameLeft--;
+          tickTimer();
+          if (gameLeft <= 0) finish(true);
+        }, 1000);
+      } else {
+        document.getElementById('gameTimer').textContent = '⏱ Libre';
+      }
+    }
+
+    function tickTimer() {
+      const el = document.getElementById('gameTimer');
+      el.textContent = '⏱ ' + fmt(gameLeft);
+      el.className = 'timer';
+      if (gameLeft <= 30) el.classList.add('danger');
+      else if (gameLeft <= 60) el.classList.add('warn');
+    }
+
+    function updateUI() {
+      const b = document.getElementById('turnBanner');
+      b.className = 'turn-banner p' + turn;
+      b.textContent = 'Turno de ' + names[turn] + ' · ataca la flota de ' + names[enemy()];
+      document.getElementById('enemyTitle').textContent = 'Flota de ' + names[enemy()] + ' (atacar)';
+      document.getElementById('ownTitle').textContent = 'Daño en tu flota · ' + names[turn] + ' (barcos ocultos)';
+      document.getElementById('score0').textContent = names[0] + ': ' + sunkBy[0] + ' hundidos';
+      document.getElementById('score1').textContent = names[1] + ': ' + sunkBy[1] + ' hundidos';
+      document.getElementById('msg').textContent = 'Toca una casilla del tablero enemigo';
+      document.getElementById('msg').className = 'msg';
+    }
+
+    function renderBoards() {
+      const eg = document.getElementById('enemyGrid');
+      eg.innerHTML = '';
+      const rev = players[enemy()].revealed;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          const st = rev[r][c];
+          if (st === 'miss') { btn.classList.add('miss'); btn.textContent = '·'; btn.disabled = true; }
+          else if (st === 'hit') { btn.classList.add('hit'); btn.textContent = '💥'; btn.disabled = true; }
+          else if (st === 'sunk') { btn.classList.add('sunk'); btn.textContent = '🔥'; btn.disabled = true; }
+          else btn.onclick = () => tryShot(r, c);
+          eg.appendChild(btn);
+        }
+      }
+      const og = document.getElementById('ownGrid');
+      og.innerHTML = '';
+      const me = players[turn];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          btn.disabled = true;
+          const st = me.revealed[r][c];
+          if (st === 'miss') { btn.classList.add('miss'); btn.textContent = '·'; }
+          else if (st === 'hit') { btn.classList.add('hit'); btn.textContent = '💥'; }
+          else if (st === 'sunk') { btn.classList.add('sunk'); btn.textContent = '🔥'; }
+          og.appendChild(btn);
+        }
+      }
+    }
+
+    function tryShot(r, c) {
+      if (gameOver || players[enemy()].revealed[r][c] !== 'none') return;
+      pending = { r, c };
+      showQuestion();
+    }
+
+    function randomQ() {
+      let pool = QUESTIONS.map((_, i) => i).filter(i => !qUsed.includes(i));
+      if (!pool.length) { qUsed = []; pool = QUESTIONS.map((_, i) => i); }
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      qUsed.push(i);
+      return QUESTIONS[i];
+    }
+
+    function showQuestion() {
+      const q = randomQ();
+      document.getElementById('modalTitle').textContent = '⚡ ' + names[turn] + ' · Bloque 3';
+      document.getElementById('qTag').textContent = q.tag;
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      document.getElementById('qFb').textContent = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        b.textContent = o;
+        b.onclick = () => answerQ(i, q);
+        box.appendChild(b);
+      });
+      document.getElementById('overlay').classList.add('show');
+      clearInterval(qTimerId);
+      const qEl = document.getElementById('qTimer');
+      if (qTimeLimit > 0) {
+        qLeft = qTimeLimit;
+        qEl.textContent = qLeft + ' s';
+        qEl.className = 'q-timer';
+        qTimerId = setInterval(() => {
+          qLeft--;
+          qEl.textContent = qLeft + ' s';
+          if (qLeft <= 5) qEl.classList.add('low');
+          if (qLeft <= 0) {
+            clearInterval(qTimerId);
+            failQ('⏱ Tiempo agotado. Pierdes el turno.');
+          }
+        }, 1000);
+      } else {
+        qEl.textContent = '∞';
+        qEl.className = 'q-timer';
+      }
+    }
+
+    function failQ(text) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach(b => b.disabled = true);
+      document.getElementById('qFb').style.color = '#fca5a5';
+      document.getElementById('qFb').textContent = text;
+      setTimeout(() => {
+        document.getElementById('overlay').classList.remove('show');
+        pending = null;
+        turn = enemy();
+        updateUI();
+        renderBoards();
+      }, 1100);
+    }
+
+    function answerQ(i, q) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      const fb = document.getElementById('qFb');
+      if (i === q.ok) {
+        fb.style.color = '#6ee7b7';
+        fb.textContent = '✅ Correcto · disparando…';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          fire(pending.r, pending.c);
+        }, 600);
+      } else {
+        fb.style.color = '#fca5a5';
+        fb.textContent = '❌ Incorrecto: ' + q.opts[q.ok] + ' · Pierdes el turno';
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          pending = null;
+          turn = enemy();
+          updateUI();
+          renderBoards();
+        }, 1300);
+      }
+    }
+
+    function fire(r, c) {
+      const foe = players[enemy()];
+      const id = foe.board[r][c];
+      const msg = document.getElementById('msg');
+      if (id === 0) {
+        foe.revealed[r][c] = 'miss';
+        msg.textContent = 'Agua… · turno del rival';
+        msg.className = 'msg miss';
+        renderBoards();
+        setTimeout(() => {
+          turn = enemy();
+          updateUI();
+          renderBoards();
+        }, 700);
+      } else {
+        foe.revealed[r][c] = 'hit';
+        const ship = foe.ships.find(s => s.id === id);
+        ship.hits++;
+        if (ship.hits >= ship.len) {
+          ship.cells.forEach(({ r: rr, c: cc }) => { foe.revealed[rr][cc] = 'sunk'; });
+          sunkBy[turn]++;
+          msg.textContent = '🔥 ¡Hundiste un barco! · sigues tú';
+          msg.className = 'msg sunk';
+        } else {
+          msg.textContent = '💥 ¡Tocado! · sigues tú';
+          msg.className = 'msg hit';
+        }
+        updateUI();
+        document.getElementById('msg').textContent = msg.textContent;
+        document.getElementById('msg').className = msg.className;
+        renderBoards();
+        if (foe.ships.every(s => s.hits >= s.len)) finish(false);
+      }
+    }
+
+    function finish(byTime) {
+      if (gameOver) return;
+      gameOver = true;
+      clearInterval(gameTimerId);
+      clearInterval(qTimerId);
+      document.getElementById('overlay').classList.remove('show');
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'block';
+
+      let winner = -1;
+      if (!byTime) winner = turn;
+      else {
+        if (sunkBy[0] > sunkBy[1]) winner = 0;
+        else if (sunkBy[1] > sunkBy[0]) winner = 1;
+      }
+
+      if (winner < 0) {
+        document.getElementById('endEmoji').textContent = '🤝';
+        document.getElementById('endTitle').textContent = '¡Empate!';
+        document.getElementById('endMsg').textContent =
+          names[0] + ' hundió ' + sunkBy[0] + ' · ' + names[1] + ' hundió ' + sunkBy[1] +
+          (byTime ? ' · Tiempo agotado' : '');
+      } else {
+        document.getElementById('endEmoji').textContent = '🏆';
+        document.getElementById('endTitle').textContent = '¡Gana ' + names[winner] + '!';
+        document.getElementById('endMsg').textContent =
+          names[0] + ': ' + sunkBy[0] + ' hundidos · ' + names[1] + ': ' + sunkBy[1] + ' hundidos' +
+          (byTime ? ' · Por tiempo' : ' · Flota enemiga destruida');
+      }
+    }
+  </script>
+</body>
+</html>
