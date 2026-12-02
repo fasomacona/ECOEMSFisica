@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Ahorcado · Trabajo, energía y presión · CONAMAT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #1a1025; color: #f3e8ff; min-height: 100vh; margin: 0; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0.7rem 0.85rem 2rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap; gap: 0.35rem; }
+    .top a { color: #c4b5fd; font-weight: 600; text-decoration: none; }
+    h1 {
+      text-align: center; font-size: 1.25rem; margin: 0.15rem 0 0.45rem;
+      background: linear-gradient(90deg, #c084fc, #f472b6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .names {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.45rem; align-items: center; margin: 0.65rem 0;
+    }
+    .names input {
+      width: 100%; padding: 0.55rem; border-radius: 10px; border: 2px solid #6b21a8;
+      background: #3b0764; color: white; font-weight: 700; text-align: center; font-size: 0.92rem;
+    }
+    .vs { font-weight: 900; color: #f472b6; }
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;
+      margin-bottom: 0.4rem; font-weight: 700; font-size: 0.78rem;
+    }
+    .hud span {
+      background: #3b0764; border: 1px solid #7c3aed; padding: 0.3rem 0.4rem;
+      border-radius: 8px; text-align: center;
+    }
+    .turn-banner {
+      text-align: center; font-weight: 800; padding: 0.4rem; border-radius: 10px;
+      margin-bottom: 0.5rem; font-size: 0.88rem;
+    }
+    .turn-banner.p0 { background: rgba(192,132,252,0.2); color: #e9d5ff; border: 2px solid #c084fc; }
+    .turn-banner.p1 { background: rgba(244,114,182,0.2); color: #fbcfe8; border: 2px solid #f472b6; }
+
+    .gallows {
+      background: #2e1065; border-radius: 14px; border: 2px solid #7c3aed;
+      padding: 0.6rem; text-align: center; margin-bottom: 0.55rem;
+      min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .gallows pre {
+      font-family: ui-monospace, monospace; font-size: 0.95rem; line-height: 1.15;
+      margin: 0; color: #e9d5ff; text-align: left;
+    }
+    .word-box {
+      text-align: center; letter-spacing: 0.35em; font-size: 1.35rem; font-weight: 900;
+      margin: 0.5rem 0 0.35rem; min-height: 2rem; color: #f5d0fe; word-break: break-word;
+    }
+    .hint {
+      text-align: center; font-size: 0.82rem; color: #d8b4fe; font-weight: 600; margin-bottom: 0.4rem;
+    }
+    .used {
+      text-align: center; font-size: 0.78rem; color: #a78bfa; min-height: 1.2rem; margin-bottom: 0.35rem;
+    }
+    .letters {
+      display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 0.45rem 0;
+    }
+    .letters button {
+      width: 34px; height: 34px; border-radius: 8px; border: 2px solid #6b21a8;
+      background: #3b0764; color: #f3e8ff; font-weight: 800; font-size: 0.85rem; cursor: pointer;
+      padding: 0;
+    }
+    .letters button:hover:not(:disabled) { border-color: #e879f9; background: #6b21a8; }
+    .letters button:disabled { opacity: 0.35; cursor: default; }
+    .letters button.ok { background: #064e3b; border-color: #34d399; color: #a7f3d0; }
+    .letters button.bad { background: #7f1d1d; border-color: #f87171; color: #fecaca; }
+
+    .btn {
+      background: linear-gradient(90deg, #7c3aed, #db2777); color: white;
+      border: none; padding: 0.7rem 1.15rem; font-weight: 800; border-radius: 12px;
+      cursor: pointer; font-size: 0.95rem; margin: 0.2rem;
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #2e1065; border: 2px solid #c084fc; border-radius: 16px;
+      padding: 1.05rem; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; gap: 0.45rem; }
+    .modal h3 { margin: 0; color: #e9d5ff; font-size: 0.86rem; }
+    .tag {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      background: #3b0764; color: #e9d5ff; padding: 0.12rem 0.45rem; border-radius: 6px;
+      margin-bottom: 0.3rem;
+    }
+    .q-timer {
+      background: #1a1025; color: #fbbf24; font-weight: 800;
+      padding: 0.22rem 0.5rem; border-radius: 8px; font-size: 0.88rem;
+      border: 1px solid #a78bfa; min-width: 2.6rem; text-align: center;
+    }
+    .q-timer.low { color: #fca5a5; border-color: #ef4444; }
+    .modal p { margin: 0 0 0.65rem; font-size: 0.98rem; font-weight: 600; line-height: 1.35; }
+    .q-opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.35rem;
+      padding: 0.55rem 0.7rem; border-radius: 10px; border: 2px solid #6b21a8;
+      background: #3b0764; color: white; font-size: 0.88rem; cursor: pointer; font-weight: 500;
+    }
+    .q-opt:hover:not(:disabled) { border-color: #e879f9; }
+    .q-opt.ok { border-color: #10b981; background: #064e3b; }
+    .q-opt.bad { border-color: #ef4444; background: #7f1d1d; }
+    .q-fb { margin-top: 0.35rem; font-weight: 700; font-size: 0.84rem; min-height: 1.05rem; }
+
+    .start, .end {
+      text-align: center; background: #3b0764; border-radius: 16px;
+      padding: 1.2rem 1rem; border: 2px solid #7c3aed;
+    }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.45rem 0; }
+    .opts-row button {
+      padding: 0.35rem 0.65rem; border-radius: 999px; border: 2px solid #6b21a8;
+      background: #1a1025; color: #e9d5ff; font-weight: 700; cursor: pointer; font-size: 0.78rem;
+    }
+    .opts-row button.on { background: #7c3aed; border-color: #e9d5ff; color: white; }
+    .info { font-size: 0.84rem; color: #d8b4fe; line-height: 1.4; }
+    .author { color: #6b7280; font-size: 0.76rem; margin-top: 0.7rem; }
+    .msg { text-align: center; min-height: 1.2rem; font-weight: 700; margin: 0.3rem 0; color: #e9d5ff; font-size: 0.86rem; }
+    .msg.bad { color: #fca5a5; }
+    .msg.ok { color: #86efac; }
+    .log {
+      max-height: 70px; overflow-y: auto; font-size: 0.74rem; color: #c4b5fd;
+      background: #1a1025; border-radius: 8px; padding: 0.35rem 0.5rem; margin-top: 0.35rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#f472b6">Ahorcado · 2 jugadores</span>
+    </div>
+
+    <div id="startScreen" class="start">
+      <div style="font-size:2.1rem">🪢🔤</div>
+      <h1>Ahorcado de Física</h1>
+      <p class="info">
+        Trabajo, energías, presión, prensa hidráulica, calor y temperatura.<br>
+        <strong>Turno y turno.</strong> Para decir una letra debes <strong>acertar una pregunta</strong> a tiempo.
+      </p>
+      <div class="names">
+        <input id="name0" type="text" value="Jugador 1" maxlength="14" />
+        <span class="vs">VS</span>
+        <input id="name1" type="text" value="Jugador 2" maxlength="14" />
+      </div>
+      <p style="margin:0.4rem 0 0.15rem;font-weight:700;color:#e9d5ff">Tiempo por pregunta</p>
+      <div class="opts-row" id="qTimePick">
+        <button type="button" data-s="12">12 s</button>
+        <button type="button" data-s="15" class="on">15 s</button>
+        <button type="button" data-s="20">20 s</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <button class="btn" onclick="startGame()">¡Jugar!</button>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <div id="gameScreen" style="display:none">
+      <div class="hud">
+        <span id="score0">J1: 0 pts</span>
+        <span id="score1">J2: 0 pts</span>
+      </div>
+      <div class="turn-banner p0" id="turnBanner">Turno</div>
+      <div class="gallows"><pre id="hang"></pre></div>
+      <div class="hint" id="hint"></div>
+      <div class="word-box" id="wordBox"></div>
+      <div class="used" id="usedLab"></div>
+      <div class="msg" id="msg">Elige una letra</div>
+      <div class="letters" id="letters"></div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div id="endScreen" class="end" style="display:none">
+      <div style="font-size:2.2rem" id="endEmoji">🏆</div>
+      <h1 id="endTitle">¡Fin!</h1>
+      <p id="endMsg" style="color:#d8b4fe"></p>
+      <p id="endWord" style="font-weight:800;color:#f5d0fe;letter-spacing:0.15em"></p>
+      <button class="btn" onclick="location.reload()">Nueva partida</button>
+      <br />
+      <a href="juegos.html" style="color:#c4b5fd;font-weight:600">← Juegos</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="modalTitle">⚡ Pregunta</h3>
+        <div class="q-timer" id="qTimer">15</div>
+      </div>
+      <span class="tag" id="qTag">Física</span>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <script>
+    const ALPHABET = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+
+    const HANG = [
+`   +---+
+   |   |
+       |
+       |
+       |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+       |
+       |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+   |   |
+       |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+  /|   |
+       |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+  /|\\  |
+       |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+  /|\\  |
+  /    |
+       |
+=======`,
+`   +---+
+   |   |
+   O   |
+  /|\\  |
+  / \\  |
+       |
+=======`
+    ];
+
+    // Palabras / frases (sin acentos para el tablero; hint con tema)
+    const WORDS = [
+      { w: 'TRABAJO', hint: 'W = F · d · cos θ' },
+      { w: 'JOULE', hint: 'Unidad de trabajo y energía' },
+      { w: 'ENERGIA CINETICA', hint: '½ m v²' },
+      { w: 'ENERGIA POTENCIAL', hint: 'm g h' },
+      { w: 'ENERGIA MECANICA', hint: 'E_c + E_p' },
+      { w: 'CONSERVACION', hint: 'La energía no se crea ni se destruye' },
+      { w: 'POTENCIA', hint: 'Trabajo entre tiempo' },
+      { w: 'WATT', hint: 'Unidad de potencia' },
+      { w: 'PRESION', hint: 'P = F / A' },
+      { w: 'PASCAL', hint: 'Unidad de presión en el SI' },
+      { w: 'PRENSA HIDRAULICA', hint: 'Multiplica fuerza con áreas distintas' },
+      { w: 'PRINCIPIO DE PASCAL', hint: 'Presión en fluido confinado' },
+      { w: 'CALOR', hint: 'Energía transferida por diferencia de T' },
+      { w: 'TEMPERATURA', hint: 'Agitación molecular' },
+      { w: 'KELVIN', hint: 'Escala absoluta' },
+      { w: 'CONDUCCION', hint: 'Transferencia de calor por contacto' },
+      { w: 'CONVECCION', hint: 'Transferencia de calor en fluidos' },
+      { w: 'RADIACION', hint: 'Calor por ondas electromagnéticas' },
+      { w: 'DILATACION', hint: 'Aumento de tamaño al calentar' },
+      { w: 'EQUILIBRIO TERMICO', hint: 'Misma temperatura entre cuerpos' },
+      { w: 'FUERZA', hint: 'Necesaria para hacer trabajo' },
+      { w: 'DESPLAZAMIENTO', hint: 'Va junto a la fuerza en el trabajo' },
+      { w: 'ATMOSFERA', hint: 'Unidad de presión cotidiana' },
+      { w: 'AREA', hint: 'En el denominador de la presión' },
+      { w: 'FLUIDO', hint: 'Líquido o gas en la prensa' }
+    ];
+
+    const QUESTIONS = [
+      { tag: 'Trabajo', q: 'El trabajo mecánico se calcula como…', opts: ['F · t', 'F · d · cos θ', 'm · v', 'P / t'], ok: 1 },
+      { tag: 'Trabajo', q: 'Unidad de trabajo en el SI:', opts: ['Watt', 'Joule', 'Pascal', 'Newton'], ok: 1 },
+      { tag: 'Trabajo', q: 'Si la fuerza es perpendicular al desplazamiento, el trabajo es…', opts: ['Máximo', 'Cero', 'Negativo siempre', 'Infinito'], ok: 1 },
+      { tag: 'Trabajo', q: 'Trabajo positivo significa que la fuerza…', opts: ['Se opone al movimiento', 'Favorece el desplazamiento', 'Es nula', 'Solo es peso'], ok: 1 },
+      { tag: 'Energía', q: 'Energía cinética E_c =', opts: ['m g h', '½ m v²', 'F · d', 'P · t'], ok: 1 },
+      { tag: 'Energía', q: 'Energía potencial gravitatoria ≈', opts: ['½ m v²', 'm g h', 'F / A', 'I · R'], ok: 1 },
+      { tag: 'Energía', q: 'La energía mecánica (ideal) es…', opts: ['Solo calor', 'E_c + E_p', 'Solo presión', 'F · t'], ok: 1 },
+      { tag: 'Energía', q: 'Si no hay fricción, la energía mecánica…', opts: ['Siempre aumenta', 'Se conserva', 'Desaparece', 'Solo es potencial'], ok: 1 },
+      { tag: 'Energía', q: 'A mayor velocidad, la energía cinética…', opts: ['Disminuye', 'Aumenta (con v²)', 'No cambia', 'Se vuelve presión'], ok: 1 },
+      { tag: 'Potencia', q: 'La potencia es…', opts: ['Trabajo / tiempo', 'Fuerza / área', 'Masa · g', 'Solo voltaje'], ok: 0 },
+      { tag: 'Potencia', q: 'Unidad de potencia en el SI:', opts: ['Joule', 'Watt', 'Pascal', 'Ampere'], ok: 1 },
+      { tag: 'Presión', q: 'P = F/A es…', opts: ['Trabajo', 'Presión', 'Energía', 'Potencia'], ok: 1 },
+      { tag: 'Presión', q: 'Unidad de presión en el SI:', opts: ['Joule', 'Pascal', 'Watt', 'Newton'], ok: 1 },
+      { tag: 'Presión', q: '1 Pa =', opts: ['1 N/m²', '1 N·m', '1 J/s', '1 kg/m³'], ok: 0 },
+      { tag: 'Presión', q: 'Misma fuerza, menor área → presión…', opts: ['Menor', 'Mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Pascal', q: 'Principio de Pascal: la presión en un fluido confinado…', opts: ['Solo baja', 'Se transmite en todas direcciones', 'No existe', 'Solo hacia arriba'], ok: 1 },
+      { tag: 'Prensa', q: 'En una prensa hidráulica, si A₂ = 10·A₁, F₂ es…', opts: ['10 veces menor', '10 veces mayor', 'Igual', 'Cero'], ok: 1 },
+      { tag: 'Prensa', q: 'La prensa hidráulica multiplica…', opts: ['La temperatura', 'La fuerza (por áreas)', 'La masa del fluido', 'El color'], ok: 1 },
+      { tag: 'Prensa', q: 'En la prensa se usa un…', opts: ['Sólido rígido solo', 'Fluido (líquido)', 'Vacío', 'Imán'], ok: 1 },
+      { tag: 'Calor', q: 'El calor es…', opts: ['Lo mismo que temperatura', 'Energía transferida por diferencia de T', 'Una fuerza', 'Solo luz visible'], ok: 1 },
+      { tag: 'Calor', q: 'Unidad de calor/energía en el SI:', opts: ['Newton', 'Joule', 'Pascal', 'Watt'], ok: 1 },
+      { tag: 'Calor', q: 'Formas de transferencia de calor:', opts: ['Solo fricción', 'Conducción, convección y radiación', 'Solo Pascal', 'Solo trabajo'], ok: 1 },
+      { tag: 'Temperatura', q: 'La temperatura mide…', opts: ['El calor total', 'La agitación molecular', 'Solo la presión', 'La masa'], ok: 1 },
+      { tag: 'Temperatura', q: 'Escala absoluta:', opts: ['Celsius', 'Fahrenheit', 'Kelvin', 'Grados de trabajo'], ok: 2 },
+      { tag: 'Temperatura', q: '0 °C ≈', opts: ['0 K', '100 K', '273 K', '373 K'], ok: 2 },
+      { tag: 'Temperatura', q: 'Al calentar un metal, en general…', opts: ['Se contrae', 'Se dilata', 'No cambia', 'Se vuelve gas al instante'], ok: 1 },
+      { tag: 'Calor', q: 'La conducción de calor ocurre por…', opts: ['Movimiento de fluidos', 'Contacto entre cuerpos', 'Solo vacío', 'Solo sonido'], ok: 1 },
+      { tag: 'Calor', q: 'La convección ocurre típicamente en…', opts: ['Sólidos rígidos', 'Fluidos', 'Solo el vacío', 'Solo imanes'], ok: 1 },
+      { tag: 'Trabajo', q: 'Para que haya trabajo debe haber…', opts: ['Solo masa', 'Fuerza y desplazamiento (con componente)', 'Solo temperatura', 'Solo presión'], ok: 1 },
+      { tag: 'Energía', q: 'Un objeto en reposo en una mesa tiene…', opts: ['Solo E_c', 'E_p gravitatoria (respecto a un nivel)', 'Solo calor', 'Presión nula siempre'], ok: 1 }
+    ];
+
+    let names = ['Jugador 1', 'Jugador 2'];
+    let scores = [0, 0];
+    let turn = 0;
+    let secret = '';
+    let hint = '';
+    let revealed = [];
+    let used = new Set();
+    let errors = 0; // shared gallows progress
+    let maxErrors = 6;
+    let qTimeLimit = 15;
+    let qTimerId = null;
+    let qLeft = 15;
+    let qUsed = [];
+    let pendingLetter = null;
+    let gameOver = false;
+    let busy = false;
+
+    document.querySelectorAll('#qTimePick button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#qTimePick button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        qTimeLimit = +b.dataset.s;
+      };
+    });
+
+    function log(m) {
+      const el = document.getElementById('log');
+      el.innerHTML = '<div>' + m + '</div>' + el.innerHTML;
+    }
+
+    function normalizeWord(w) {
+      return w.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function startGame() {
+      names[0] = (document.getElementById('name0').value || 'Jugador 1').trim();
+      names[1] = (document.getElementById('name1').value || 'Jugador 2').trim();
+      scores = [0, 0];
+      turn = Math.random() < 0.5 ? 0 : 1;
+      const pick = WORDS[Math.floor(Math.random() * WORDS.length)];
+      secret = normalizeWord(pick.w);
+      hint = pick.hint;
+      revealed = secret.split('').map(ch => (ch === ' ' ? ' ' : '_'));
+      used = new Set();
+      errors = 0;
+      qUsed = [];
+      gameOver = false;
+      busy = false;
+      pendingLetter = null;
+
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      document.getElementById('log').innerHTML = '';
+      document.getElementById('hint').textContent = 'Pista: ' + hint;
+      buildLetters();
+      updateUI();
+      log('🔤 Palabra lista · empieza ' + names[turn]);
+    }
+
+    function buildLetters() {
+      const box = document.getElementById('letters');
+      box.innerHTML = '';
+      ALPHABET.forEach(L => {
+        const b = document.createElement('button');
+        b.textContent = L;
+        b.id = 'let-' + L;
+        b.onclick = () => pickLetter(L);
+        box.appendChild(b);
+      });
+    }
+
+    function updateUI() {
+      document.getElementById('hang').textContent = HANG[Math.min(errors, maxErrors)];
+      document.getElementById('wordBox').textContent = revealed.join(' ');
+      document.getElementById('usedLab').textContent = used.size
+        ? 'Usadas: ' + [...used].sort().join(' ')
+        : 'Ninguna letra aún';
+      document.getElementById('score0').textContent = names[0] + ': ' + scores[0] + ' pts';
+      document.getElementById('score1').textContent = names[1] + ': ' + scores[1] + ' pts';
+      const b = document.getElementById('turnBanner');
+      b.className = 'turn-banner p' + turn;
+      b.textContent = 'Turno de ' + names[turn] + ' · errores ' + errors + '/' + maxErrors;
+      document.getElementById('msg').textContent = busy ? '…' : 'Elige una letra (responderás una pregunta)';
+      document.getElementById('msg').className = 'msg';
+    }
+
+    function pickLetter(L) {
+      if (gameOver || busy) return;
+      if (used.has(L)) return;
+      pendingLetter = L;
+      busy = true;
+      showQuestion();
+    }
+
+    function randomQ() {
+      let pool = QUESTIONS.map((_, i) => i).filter(i => !qUsed.includes(i));
+      if (!pool.length) { qUsed = []; pool = QUESTIONS.map((_, i) => i); }
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      qUsed.push(i);
+      return QUESTIONS[i];
+    }
+
+    function showQuestion() {
+      const q = randomQ();
+      document.getElementById('modalTitle').textContent = '⚡ ' + names[turn] + ' · letra ' + pendingLetter;
+      document.getElementById('qTag').textContent = q.tag;
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      document.getElementById('qFb').textContent = '';
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        b.textContent = o;
+        b.onclick = () => answerQ(i, q);
+        box.appendChild(b);
+      });
+      document.getElementById('overlay').classList.add('show');
+      clearInterval(qTimerId);
+      const qEl = document.getElementById('qTimer');
+      if (qTimeLimit > 0) {
+        qLeft = qTimeLimit;
+        qEl.textContent = qLeft + ' s';
+        qEl.className = 'q-timer';
+        qTimerId = setInterval(() => {
+          qLeft--;
+          qEl.textContent = qLeft + ' s';
+          if (qLeft <= 5) qEl.classList.add('low');
+          if (qLeft <= 0) {
+            clearInterval(qTimerId);
+            failQuestion('⏱ Tiempo agotado');
+          }
+        }, 1000);
+      } else {
+        qEl.textContent = '∞';
+        qEl.className = 'q-timer';
+      }
+    }
+
+    function answerQ(i, q) {
+      clearInterval(qTimerId);
+      document.querySelectorAll('.q-opt').forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.ok) b.classList.add('ok');
+        if (j === i && i !== q.ok) b.classList.add('bad');
+      });
+      if (i === q.ok) {
+        document.getElementById('qFb').style.color = '#6ee7b7';
+        document.getElementById('qFb').textContent = '✅ ¡Correcto! Aplicando letra ' + pendingLetter;
+        setTimeout(() => {
+          document.getElementById('overlay').classList.remove('show');
+          applyLetter(pendingLetter);
+        }, 550);
+      } else {
+        document.getElementById('qFb').style.color = '#fca5a5';
+        document.getElementById('qFb').textContent = '❌ ' + q.opts[q.ok] + ' · Sin letra';
+        setTimeout(() => failQuestion(null), 1000);
+      }
+    }
+
+    function failQuestion(msg) {
+      document.getElementById('overlay').classList.remove('show');
+      // No consume the letter; player just loses turn. Optional: small gallows tick for wrong answer?
+      // User said: to say a letter must answer correctly. Wrong = pass turn without guessing.
+      document.getElementById('msg').textContent = msg || 'Fallaste la pregunta · pasa el turno';
+      document.getElementById('msg').className = 'msg bad';
+      log(names[turn] + ' ❌ no pudo jugar la letra ' + pendingLetter);
+      pendingLetter = null;
+      turn = 1 - turn;
+      busy = false;
+      updateUI();
+    }
+
+    function applyLetter(L) {
+      used.add(L);
+      const btn = document.getElementById('let-' + L);
+      const chars = secret.split('');
+      let found = false;
+      let count = 0;
+      chars.forEach((ch, i) => {
+        if (ch === L) {
+          revealed[i] = L;
+          found = true;
+          count++;
+        }
+      });
+
+      if (found) {
+        if (btn) btn.classList.add('ok');
+        scores[turn] += count;
+        document.getElementById('msg').textContent = '¡La ' + L + ' aparece ' + count + ' vez/veces! (+' + count + ' pts)';
+        document.getElementById('msg').className = 'msg ok';
+        log(names[turn] + ' ✅ ' + L + ' ×' + count);
+        updateUI();
+        if (revealed.every(c => c !== '_')) {
+          scores[turn] += 5; // bonus finish
+          finish(true);
+          return;
+        }
+        // correct letter: keep turn (classic optional) — for 2 player alternation, still switch?
+        // User said "turno y turno" so switch after each successful letter play too
+        turn = 1 - turn;
+      } else {
+        if (btn) btn.classList.add('bad');
+        errors++;
+        document.getElementById('msg').textContent = 'La ' + L + ' no está · error ' + errors + '/' + maxErrors;
+        document.getElementById('msg').className = 'msg bad';
+        log(names[turn] + ' 🚫 ' + L + ' no está');
+        updateUI();
+        if (errors >= maxErrors) {
+          finish(false);
+          return;
+        }
+        turn = 1 - turn;
+      }
+      if (btn) btn.disabled = true;
+      pendingLetter = null;
+      busy = false;
+      updateUI();
+    }
+
+    function finish(solved) {
+      gameOver = true;
+      busy = true;
+      clearInterval(qTimerId);
+      document.getElementById('overlay').classList.remove('show');
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'block';
+      document.getElementById('endWord').textContent = secret;
+
+      if (!solved) {
+        document.getElementById('endEmoji').textContent = '💀';
+        document.getElementById('endTitle').textContent = '¡Ahorcado!';
+        document.getElementById('endMsg').textContent =
+          'La palabra era la de arriba. Puntos: ' + names[0] + ' ' + scores[0] + ' · ' + names[1] + ' ' + scores[1];
+        return;
+      }
+
+      // winner by who solved gets bonus; overall score decides
+      let winner = scores[0] > scores[1] ? 0 : scores[1] > scores[0] ? 1 : -1;
+      if (winner < 0) {
+        document.getElementById('endEmoji').textContent = '🤝';
+        document.getElementById('endTitle').textContent = '¡Palabra resuelta · empate!';
+      } else {
+        document.getElementById('endEmoji').textContent = '🏆';
+        document.getElementById('endTitle').textContent = '¡Gana ' + names[winner] + '!';
+      }
+      document.getElementById('endMsg').textContent =
+        names[0] + ': ' + scores[0] + ' pts · ' + names[1] + ': ' + scores[1] + ' pts';
+    }
+  </script>
+</body>
+</html>

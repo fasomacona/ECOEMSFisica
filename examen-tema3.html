@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Examen Tema 3 · CONAMAT</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e1b4b;
+      --accent: #7c3aed;
+      --accent2: #22d3ee;
+      --ok: #10b981;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: system-ui, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+      color: var(--text);
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 1rem 1rem 2.5rem; }
+    .logo { text-align: center; margin-bottom: 0.5rem; }
+    .logo img { max-height: 48px; }
+    h1 {
+      text-align: center; font-size: 1.35rem; margin: 0.3rem 0 0.6rem;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .card {
+      background: rgba(30, 27, 75, 0.92);
+      border: 2px solid #4c1d95;
+      border-radius: 16px;
+      padding: 1.2rem 1.1rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    label { display: block; font-weight: 700; font-size: 0.85rem; color: #c4b5fd; margin: 0.55rem 0 0.25rem; }
+    input, select {
+      width: 100%; padding: 0.7rem 0.85rem; border-radius: 10px;
+      border: 2px solid #4c1d95; background: #0f172a; color: white;
+      font-size: 1rem; font-weight: 600;
+    }
+    input:focus, select:focus { outline: none; border-color: #a78bfa; }
+    .btn {
+      display: block; width: 100%; margin-top: 1rem;
+      background: linear-gradient(90deg, #7c3aed, #0891b2);
+      color: white; border: none; padding: 0.85rem; font-weight: 800;
+      font-size: 1.05rem; border-radius: 12px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn.sec { background: #334155; margin-top: 0.5rem; }
+    .info { font-size: 0.88rem; color: var(--muted); line-height: 1.45; margin: 0.5rem 0; }
+    .author { text-align: center; color: #64748b; font-size: 0.78rem; margin-top: 1rem; }
+
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+    .hud span {
+      background: #1e1b4b; border: 1px solid #4c1d95; border-radius: 10px;
+      padding: 0.4rem 0.5rem; text-align: center; font-weight: 800; font-size: 0.82rem;
+    }
+    .hud .timer { color: #e9d5ff; }
+    .hud .timer.warn { color: #fde68a; border-color: #f59e0b; }
+    .hud .timer.danger { color: #fca5a5; border-color: #ef4444; background: #450a0a; }
+    .hud .faults { color: #fca5a5; }
+    .hud .prog { color: #67e8f9; }
+
+    .q-num { font-size: 0.8rem; font-weight: 700; color: #a78bfa; margin-bottom: 0.35rem; }
+    .q-text { font-size: 1.1rem; font-weight: 700; line-height: 1.35; margin: 0 0 1rem; }
+    .opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.45rem;
+      padding: 0.75rem 0.9rem; border-radius: 12px; border: 2px solid #4c1d95;
+      background: #312e81; color: white; font-size: 0.95rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .opt:hover:not(:disabled) { border-color: #a78bfa; background: #4c1d95; }
+    .opt.selected { border-color: #22d3ee; background: #0e7490; }
+    .opt.ok { border-color: #10b981; background: #064e3b; }
+    .opt.bad { border-color: #ef4444; background: #7f1d1d; }
+
+    .result-score {
+      font-size: 3rem; font-weight: 900; text-align: center;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .result-row {
+      display: flex; justify-content: space-between; padding: 0.45rem 0;
+      border-bottom: 1px solid #312e81; font-weight: 600; font-size: 0.92rem;
+    }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 800;
+    }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .badge.bad { background: #7f1d1d; color: #fca5a5; }
+    .badge.warn { background: #78350f; color: #fde68a; }
+
+    /* Alerta de falta */
+    .fault-overlay {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(127, 29, 29, 0.92);
+      align-items: center; justify-content: center; padding: 1.2rem;
+    }
+    .fault-overlay.show { display: flex; }
+    .fault-box {
+      background: #1c0a0a; border: 3px solid #ef4444; border-radius: 16px;
+      padding: 1.5rem 1.2rem; max-width: 380px; text-align: center;
+    }
+    .fault-box h2 { color: #fca5a5; margin: 0.3rem 0 0.6rem; font-size: 1.3rem; }
+    .fault-box p { color: #fecaca; font-weight: 600; line-height: 1.4; }
+    .fault-count { font-size: 2.2rem; font-weight: 900; color: #fbbf24; margin: 0.5rem 0; }
+
+    .hidden { display: none !important; }
+    .cfg-note {
+      background: #1e293b; border: 1px dashed #64748b; border-radius: 10px;
+      padding: 0.7rem; font-size: 0.78rem; color: #94a3b8; margin-top: 0.8rem;
+      line-height: 1.4;
+    }
+    code { background: #0f172a; padding: 0.1rem 0.35rem; border-radius: 4px; color: #67e8f9; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="logo">
+      <strong style="color:#a78bfa;letter-spacing:0.05em">CONAMAT · Física</strong>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="regScreen">
+      <h1>Examen · Tema 3</h1>
+      <div class="card">
+        <p class="info">
+          Interacciones de la materia: calor, temperatura, presión, Pascal, estados,
+          cargas, imanes y Ohm. <strong>20 preguntas · 20 minutos</strong>.
+        </p>
+        <p class="info" style="color:#fca5a5">
+          ⚠️ Si cambias de pestaña, minimizas o sales de la ventana, se registra una
+          <strong>falta</strong>. Con <strong>3 faltas</strong> el examen termina automáticamente.
+        </p>
+        <label for="nombre">Nombre completo</label>
+        <input id="nombre" type="text" placeholder="Ej. Ana López García" maxlength="80" autocomplete="name" />
+        <label for="curso">Curso</label>
+        <input id="curso" type="text" placeholder="Ej. Ingreso a bachillerato" maxlength="60" />
+        <label for="grupo">Grupo</label>
+        <input id="grupo" type="text" placeholder="Ej. A / 1 / Matutino" maxlength="40" />
+        <button class="btn" id="startBtn" onclick="startExam()">Comenzar examen</button>
+        <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+        <p style="text-align:center;margin:0.6rem 0 0"><a href="panel-examen-tema3.html" style="color:#a78bfa;font-weight:700">Panel del profesor →</a></p>
+        <div class="cfg-note">
+          <strong>Configuración Supabase:</strong> edita al inicio del script
+          <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code>.
+          Crea la tabla <code>examenes_tema3</code> (ver instrucciones al final del archivo HTML en comentarios).
+        </div>
+      </div>
+    </div>
+
+    <!-- EXAMEN -->
+    <div id="examScreen" class="hidden">
+      <div class="hud">
+        <span class="timer" id="timer">⏱ 20:00</span>
+        <span class="faults" id="faultLab">⚠ Faltas: 0/3</span>
+        <span class="prog" id="progLab">1 / 20</span>
+      </div>
+      <div class="card">
+        <div class="q-num" id="qNum">Pregunta 1 de 20</div>
+        <div class="q-text" id="qText"></div>
+        <div id="qOpts"></div>
+        <button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <!-- RESULTADO -->
+    <div id="resultScreen" class="hidden">
+      <h1>Resultado</h1>
+      <div class="card">
+        <div class="result-score" id="scoreBig">0/20</div>
+        <div class="result-row"><span>Estudiante</span><span id="rNombre">—</span></div>
+        <div class="result-row"><span>Curso / Grupo</span><span id="rCurso">—</span></div>
+        <div class="result-row"><span>Aciertos</span><span id="rAciertos">—</span></div>
+        <div class="result-row"><span>Porcentaje</span><span id="rPct">—</span></div>
+        <div class="result-row"><span>Faltas</span><span id="rFaltas">—</span></div>
+        <div class="result-row"><span>Tiempo usado</span><span id="rTiempo">—</span></div>
+        <div class="result-row"><span>Estado</span><span id="rEstado">—</span></div>
+        <div class="result-row"><span>Guardado</span><span id="rSave">—</span></div>
+        <p class="info" id="endNote" style="margin-top:0.8rem"></p>
+        <button class="btn sec" onclick="location.reload()">Nuevo intento</button>
+        <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de falta -->
+  <div class="fault-overlay" id="faultOverlay">
+    <div class="fault-box">
+      <div style="font-size:2.5rem">⚠️</div>
+      <h2>¡Falta registrada!</h2>
+      <p id="faultText">Se detectó que saliste de la pantalla del examen.</p>
+      <div class="fault-count" id="faultCount">1 / 3</div>
+      <p style="font-size:0.85rem;color:#fca5a5">Con 3 faltas el examen se cierra automáticamente.</p>
+      <button class="btn" style="background:#b91c1c;margin-top:0.8rem" onclick="closeFault()">Entendido, continuar</button>
+    </div>
+  </div>
+
+  <!--
+  ============================================
+  SUPABASE — Instrucciones
+  ============================================
+  1. Crea un proyecto en https://supabase.com
+  2. SQL Editor → ejecuta:
+
+  create table examenes_tema3 (
+    id bigint generated always as identity primary key,
+    created_at timestamptz default now(),
+    nombre text not null,
+    curso text not null,
+    grupo text not null,
+    score int not null,
+    total int not null default 20,
+    porcentaje numeric(5,2),
+    faltas int not null default 0,
+    tiempo_seg int,
+    motivo text,
+    respuestas jsonb
+  );
+
+  -- Permitir insert desde el cliente (anon)
+  alter table examenes_tema3 enable row level security;
+  create policy "insert examenes" on examenes_tema3
+    for insert to anon with check (true);
+  create policy "no select publico" on examenes_tema3
+    for select to anon using (false);
+
+  3. Settings → API → copia URL y anon public key abajo.
+  ============================================
+  -->
+
+  <script>
+    // ========== CONFIGURA AQUÍ TU PROYECTO SUPABASE ==========
+    const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
+    const SUPABASE_ANON_KEY = 'TU_ANON_KEY';
+    // ========================================================
+
+    const EXAM_SECONDS = 20 * 60; // 20 minutos
+    const MAX_FAULTS = 3;
+
+    const BANK = [
+      { q: 'La temperatura mide…', opts: ['El calor total del cuerpo', 'El grado de agitación molecular', 'Solo la masa', 'La presión del fluido'], ok: 1 },
+      { q: 'La escala absoluta de temperatura es…', opts: ['Celsius', 'Fahrenheit', 'Kelvin', 'Rankine de cocina'], ok: 2 },
+      { q: '0 °C equivale aproximadamente a…', opts: ['0 K', '100 K', '273 K', '373 K'], ok: 2 },
+      { q: 'El calor se define como…', opts: ['Lo mismo que temperatura', 'Energía transferida por diferencia de temperatura', 'Una fuerza de contacto', 'Solo radiación visible'], ok: 1 },
+      { q: 'Unidad de calor (energía) en el SI:', opts: ['Newton', 'Joule', 'Pascal', 'Ampere'], ok: 1 },
+      { q: 'Las formas de transferencia de calor son…', opts: ['Solo fricción', 'Conducción, convección y radiación', 'Solo conducción', 'Pascal y Ohm'], ok: 1 },
+      { q: 'P = F/A es la definición de…', opts: ['Potencia', 'Presión', 'Densidad', 'Temperatura'], ok: 1 },
+      { q: 'La unidad de presión en el SI es…', opts: ['Newton', 'Pascal', 'Joule', 'Watt'], ok: 1 },
+      { q: '1 Pa equivale a…', opts: ['1 N/m²', '1 N·m', '1 kg/m³', '1 J/s'], ok: 0 },
+      { q: 'Misma fuerza y menor área implica presión…', opts: ['Menor', 'Mayor', 'Igual', 'Nula'], ok: 1 },
+      { q: 'Principio de Pascal: la presión en un fluido confinado…', opts: ['Solo disminuye', 'Se transmite íntegramente en todas direcciones', 'No se transmite', 'Solo actúa hacia abajo'], ok: 1 },
+      { q: 'En una prensa hidráulica, si A₂ = 10·A₁, F₂ es…', opts: ['10 veces menor', '10 veces mayor', 'Igual a F₁', 'Cero'], ok: 1 },
+      { q: 'La densidad se calcula como…', opts: ['m/V', 'V/m', 'F/A', 'm·g'], ok: 0 },
+      { q: 'Según Arquímedes, el empuje es igual al…', opts: ['Peso del objeto en el aire', 'Peso del fluido desalojado', 'Volumen del recipiente', 'Área de la base'], ok: 1 },
+      { q: 'Un cuerpo flota cuando…', opts: ['Su peso es mayor que el empuje', 'El empuje es mayor o igual que su peso', 'No hay fluido', 'Su masa es infinita'], ok: 1 },
+      { q: 'Los estados de agregación principales son…', opts: ['Solo plasma', 'Sólido, líquido y gas', 'Solo vacío', 'Solo cristal'], ok: 1 },
+      { q: 'El paso de líquido a gas se llama…', opts: ['Fusión', 'Solidificación', 'Vaporización', 'Sublimación inversa'], ok: 2 },
+      { q: 'Según la teoría cinética, las partículas de un gas…', opts: ['Están fijas en una red', 'Se mueven en todas direcciones', 'No tienen energía', 'Solo vibran sin trasladarse'], ok: 1 },
+      { q: 'Cargas eléctricas del mismo signo…', opts: ['Se atraen', 'Se repelen', 'No interactúan', 'Se anulan siempre'], ok: 1 },
+      { q: 'Las formas de electrizar un cuerpo son…', opts: ['Solo calentamiento', 'Fricción, contacto e inducción', 'Solo imantación', 'Solo compresión'], ok: 1 },
+      { q: 'Los imanes tienen…', opts: ['Un solo polo', 'Polo norte y polo sur', 'Solo carga positiva', 'Solo temperatura'], ok: 1 },
+      { q: 'La Tierra se comporta magnéticamente como…', opts: ['Un condensador', 'Un gran imán', 'Solo un fluido', 'Un prisma óptico'], ok: 1 },
+      { q: 'La ley de Ohm establece que V =', opts: ['I/R', 'I·R', 'I+R', 'R/I'], ok: 1 },
+      { q: 'La unidad de corriente eléctrica es…', opts: ['Volt', 'Ampere', 'Ohm', 'Watt'], ok: 1 },
+      { q: 'Buen conductor eléctrico típico:', opts: ['Goma', 'Cobre', 'Plástico', 'Vidrio seco'], ok: 1 }
+    ];
+
+    let supabase = null;
+    let student = { nombre: '', curso: '', grupo: '' };
+    let questions = [];
+    let current = 0;
+    let answers = []; // { choice, ok }
+    let faults = 0;
+    let timeLeft = EXAM_SECONDS;
+    let timerId = null;
+    let examActive = false;
+    let faultOpen = false;
+    let finished = false;
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function fmt(sec) {
+      sec = Math.max(0, sec);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function initSupabase() {
+      try {
+        if (SUPABASE_URL.includes('TU-PROYECTO') || SUPABASE_ANON_KEY.includes('TU_ANON')) {
+          console.warn('Supabase no configurado: los resultados no se guardarán en la nube.');
+          return null;
+        }
+        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (e) {
+        console.error(e);
+        return null;
+      }
+    }
+
+    function startExam() {
+      const nombre = (document.getElementById('nombre').value || '').trim();
+      const curso = (document.getElementById('curso').value || '').trim();
+      const grupo = (document.getElementById('grupo').value || '').trim();
+      if (!nombre || !curso || !grupo) {
+        alert('Completa nombre, curso y grupo.');
+        return;
+      }
+      student = { nombre, curso, grupo };
+      supabase = initSupabase();
+
+      // 20 preguntas al azar del banco
+      questions = shuffle(BANK).slice(0, 20).map(q => {
+        // barajar opciones manteniendo índice correcto
+        const order = shuffle([0, 1, 2, 3]);
+        const opts = order.map(i => q.opts[i]);
+        const ok = order.indexOf(q.ok);
+        return { q: q.q, opts, ok };
+      });
+      answers = Array(20).fill(null);
+      current = 0;
+      faults = 0;
+      timeLeft = EXAM_SECONDS;
+      finished = false;
+      examActive = true;
+      faultOpen = false;
+
+      document.getElementById('regScreen').classList.add('hidden');
+      document.getElementById('examScreen').classList.remove('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('faultLab').textContent = '⚠ Faltas: 0/3';
+      showQuestion();
+      startTimer();
+      attachAntiCheat();
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      updateTimerUI();
+      timerId = setInterval(() => {
+        if (!examActive || finished) return;
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          endExam('tiempo');
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById('timer');
+      el.textContent = '⏱ ' + fmt(timeLeft);
+      el.className = 'timer';
+      if (timeLeft <= 60) el.classList.add('danger');
+      else if (timeLeft <= 180) el.classList.add('warn');
+    }
+
+    function showQuestion() {
+      const q = questions[current];
+      document.getElementById('qNum').textContent = 'Pregunta ' + (current + 1) + ' de 20';
+      document.getElementById('progLab').textContent = (current + 1) + ' / 20';
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.disabled = true;
+      nextBtn.textContent = current === 19 ? 'Finalizar examen' : 'Siguiente';
+
+      q.opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = o;
+        b.onclick = () => selectOpt(i, b);
+        box.appendChild(b);
+      });
+
+      if (answers[current] !== null) {
+        const chosen = answers[current].choice;
+        const btns = box.querySelectorAll('.opt');
+        if (btns[chosen]) btns[chosen].classList.add('selected');
+        nextBtn.disabled = false;
+      }
+    }
+
+    function selectOpt(i, btn) {
+      if (finished || !examActive) return;
+      document.querySelectorAll('.opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      answers[current] = {
+        choice: i,
+        ok: i === questions[current].ok,
+        q: questions[current].q
+      };
+      document.getElementById('nextBtn').disabled = false;
+    }
+
+    function nextQuestion() {
+      if (answers[current] === null) return;
+      if (current < 19) {
+        current++;
+        showQuestion();
+      } else {
+        endExam('completado');
+      }
+    }
+
+    // ----- Anti-trampas -----
+    function attachAntiCheat() {
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('blur', onBlur);
+      window.addEventListener('pagehide', onBlur);
+    }
+
+    function detachAntiCheat() {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('pagehide', onBlur);
+    }
+
+    function onVisibility() {
+      if (!examActive || finished || faultOpen) return;
+      if (document.hidden) registerFault('Cambiaste de pestaña o minimizaste la ventana');
+    }
+
+    function onBlur() {
+      if (!examActive || finished || faultOpen) return;
+      // pequeño delay para evitar falsos positivos al abrir el diálogo de falta
+      setTimeout(() => {
+        if (!examActive || finished || faultOpen) return;
+        if (document.hidden || !document.hasFocus()) {
+          registerFault('La ventana del examen perdió el foco');
+        }
+      }, 200);
+    }
+
+    function registerFault(reason) {
+      if (!examActive || finished || faultOpen) return;
+      faults++;
+      document.getElementById('faultLab').textContent = '⚠ Faltas: ' + faults + '/3';
+      faultOpen = true;
+      document.getElementById('faultText').textContent = reason + '.';
+      document.getElementById('faultCount').textContent = faults + ' / ' + MAX_FAULTS;
+      document.getElementById('faultOverlay').classList.add('show');
+
+      if (faults >= MAX_FAULTS) {
+        document.getElementById('faultText').textContent =
+          reason + '. Has acumulado 3 faltas: el examen se cierra.';
+        setTimeout(() => {
+          closeFault();
+          endExam('faltas');
+        }, 1800);
+      }
+    }
+
+    function closeFault() {
+      document.getElementById('faultOverlay').classList.remove('show');
+      faultOpen = false;
+    }
+
+    // ----- Fin y guardado -----
+    async function endExam(motivo) {
+      if (finished) return;
+      finished = true;
+      examActive = false;
+      clearInterval(timerId);
+      detachAntiCheat();
+      closeFault();
+
+      const used = EXAM_SECONDS - Math.max(0, timeLeft);
+      let aciertos = 0;
+      const detalle = questions.map((q, i) => {
+        const a = answers[i];
+        const correct = a && a.ok;
+        if (correct) aciertos++;
+        return {
+          n: i + 1,
+          pregunta: q.q,
+          elegida: a ? q.opts[a.choice] : null,
+          correcta: q.opts[q.ok],
+          ok: !!correct
+        };
+      });
+      const pct = Math.round((aciertos / 20) * 1000) / 10;
+
+      document.getElementById('examScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.remove('hidden');
+      document.getElementById('scoreBig').textContent = aciertos + '/20';
+      document.getElementById('rNombre').textContent = student.nombre;
+      document.getElementById('rCurso').textContent = student.curso + ' · ' + student.grupo;
+      document.getElementById('rAciertos').textContent = aciertos + ' de 20';
+      document.getElementById('rPct').textContent = pct + '%';
+      document.getElementById('rFaltas').innerHTML =
+        faults + ' / 3 ' + (faults >= 3
+          ? '<span class="badge bad">máximo</span>'
+          : faults > 0
+            ? '<span class="badge warn">con faltas</span>'
+            : '<span class="badge ok">sin faltas</span>');
+      document.getElementById('rTiempo').textContent = fmt(used);
+      const motivoTxt = {
+        completado: 'Completado',
+        tiempo: 'Tiempo agotado',
+        faltas: 'Cerrado por 3 faltas'
+      }[motivo] || motivo;
+      document.getElementById('rEstado').textContent = motivoTxt;
+      document.getElementById('endNote').textContent =
+        motivo === 'faltas'
+          ? 'El examen terminó porque se detectaron 3 salidas de pantalla.'
+          : motivo === 'tiempo'
+            ? 'Se agotaron los 20 minutos.'
+            : 'Has terminado las 20 preguntas.';
+
+      // Guardar en Supabase
+      const payload = {
+        nombre: student.nombre,
+        curso: student.curso,
+        grupo: student.grupo,
+        score: aciertos,
+        total: 20,
+        porcentaje: pct,
+        faltas: faults,
+        tiempo_seg: used,
+        motivo: motivoTxt,
+        respuestas: detalle
+      };
+
+      const saveEl = document.getElementById('rSave');
+      if (!supabase) {
+        saveEl.innerHTML = '<span class="badge warn">No configurado (local)</span>';
+        try {
+          const key = 'examenes_tema3_local';
+          const prev = JSON.parse(localStorage.getItem(key) || '[]');
+          prev.push({ ...payload, saved_at: new Date().toISOString() });
+          localStorage.setItem(key, JSON.stringify(prev));
+          saveEl.innerHTML = '<span class="badge warn">Guardado local (configura Supabase)</span>';
+        } catch (e) {
+          saveEl.innerHTML = '<span class="badge bad">Sin guardado</span>';
+        }
+        return;
+      }
+
+      saveEl.textContent = 'Guardando…';
+      try {
+        const { error } = await supabase.from('examenes_tema3').insert([payload]);
+        if (error) throw error;
+        saveEl.innerHTML = '<span class="badge ok">Guardado en Supabase</span>';
+      } catch (e) {
+        console.error(e);
+        saveEl.innerHTML = '<span class="badge bad">Error al guardar</span>';
+        try {
+          const key = 'examenes_tema3_local';
+          const prev = JSON.parse(localStorage.getItem(key) || '[]');
+          prev.push({ ...payload, saved_at: new Date().toISOString(), error: String(e.message || e) });
+          localStorage.setItem(key, JSON.stringify(prev));
+        } catch (_) {}
+      }
+    }
+  </script>
+</body>
+</html>

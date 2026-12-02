@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Examen Tema 3 · CONAMAT</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e1b4b;
+      --accent: #7c3aed;
+      --ok: #10b981;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: system-ui, sans-serif;
+      background: linear-gradient(160deg, #0f172a, #1e1b4b 60%, #0c4a6e);
+      color: var(--text);
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 1rem 1rem 2.5rem; }
+    h1 {
+      text-align: center; font-size: 1.4rem; margin: 0.4rem 0 0.8rem;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .card {
+      background: rgba(30, 27, 75, 0.95);
+      border: 2px solid #4c1d95;
+      border-radius: 14px;
+      padding: 1.1rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-weight: 700; font-size: 0.85rem; color: #c4b5fd; margin: 0.5rem 0 0.25rem; }
+    input, select {
+      width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px;
+      border: 2px solid #4c1d95; background: #0f172a; color: white;
+      font-size: 0.95rem; font-weight: 600;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    .btn {
+      background: linear-gradient(90deg, #7c3aed, #0891b2);
+      color: white; border: none; padding: 0.7rem 1.1rem; font-weight: 800;
+      border-radius: 10px; cursor: pointer; font-size: 0.95rem; margin: 0.25rem 0.25rem 0.25rem 0;
+    }
+    .btn.sec { background: #334155; }
+    .btn.danger { background: #b91c1c; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .top-bar {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      justify-content: space-between; margin-bottom: 0.8rem;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 0.9rem;
+    }
+    @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+    .stat {
+      background: #0f172a; border: 1px solid #4c1d95; border-radius: 12px;
+      padding: 0.7rem; text-align: center;
+    }
+    .stat b { display: block; font-size: 1.4rem; color: #a78bfa; }
+    .stat span { font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+    .filters {
+      display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.45rem;
+      margin-bottom: 0.8rem; align-items: end;
+    }
+    @media (max-width: 700px) { .filters { grid-template-columns: 1fr 1fr; } }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.85rem;
+    }
+    th, td {
+      padding: 0.55rem 0.45rem; text-align: left;
+      border-bottom: 1px solid #312e81;
+    }
+    th { color: #c4b5fd; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:hover td { background: rgba(124, 58, 237, 0.12); }
+    .badge {
+      display: inline-block; padding: 0.15rem 0.45rem; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 800;
+    }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .badge.warn { background: #78350f; color: #fde68a; }
+    .badge.bad { background: #7f1d1d; color: #fca5a5; }
+    .badge.neutral { background: #1e293b; color: #94a3b8; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .author { text-align: center; color: #64748b; font-size: 0.78rem; margin-top: 1rem; }
+    .hidden { display: none !important; }
+    .error { color: #fca5a5; font-weight: 700; margin: 0.5rem 0; }
+    .okmsg { color: #6ee7b7; font-weight: 700; margin: 0.5rem 0; }
+    .table-wrap { overflow-x: auto; }
+
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      z-index: 50; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: #1e1b4b; border: 2px solid #a78bfa; border-radius: 14px;
+      padding: 1.1rem; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 0.6rem; color: #c4b5fd; }
+    .ans {
+      padding: 0.45rem 0.5rem; border-radius: 8px; margin-bottom: 0.35rem;
+      font-size: 0.82rem; border: 1px solid #312e81;
+    }
+    .ans.ok { border-color: #10b981; background: #064e3b55; }
+    .ans.bad { border-color: #ef4444; background: #7f1d1d44; }
+    .cfg-note {
+      background: #1e293b; border: 1px dashed #64748b; border-radius: 10px;
+      padding: 0.7rem; font-size: 0.78rem; color: #94a3b8; margin-top: 0.8rem; line-height: 1.4;
+    }
+    code { background: #0f172a; padding: 0.1rem 0.3rem; border-radius: 4px; color: #67e8f9; }
+    a.link { color: #67e8f9; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem">
+      <a class="link" href="examen-tema3.html">← Examen alumnos</a>
+      <a class="link" href="juegos.html">Juegos</a>
+    </div>
+    <h1>Panel · Examen Tema 3</h1>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="card">
+      <p class="muted">Acceso solo para el profesor. Configura la contraseña y Supabase en el script.</p>
+      <label for="pass">Contraseña del panel</label>
+      <input id="pass" type="password" placeholder="Contraseña" />
+      <button class="btn" onclick="login()">Entrar</button>
+      <p class="error hidden" id="loginErr">Contraseña incorrecta</p>
+      <div class="cfg-note">
+        Edita <code>TEACHER_PASSWORD</code>, <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code>
+        (las mismas del examen). Activa la política de lectura en Supabase (ver comentario en el HTML).
+      </div>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+
+    <!-- PANEL -->
+    <div id="panelScreen" class="hidden">
+      <div class="top-bar">
+        <div>
+          <button class="btn" onclick="loadData()">↻ Actualizar</button>
+          <button class="btn sec" onclick="exportCSV()">⬇ CSV</button>
+        </div>
+        <button class="btn sec" onclick="logout()">Salir</button>
+      </div>
+
+      <div class="stats" id="stats">
+        <div class="stat"><b id="sTotal">0</b><span>Intentos</span></div>
+        <div class="stat"><b id="sAvg">0%</b><span>Promedio</span></div>
+        <div class="stat"><b id="sPass">0</b><span>≥ 60%</span></div>
+        <div class="stat"><b id="sFaults">0</b><span>Con faltas</span></div>
+      </div>
+
+      <div class="card">
+        <div class="filters">
+          <div>
+            <label>Buscar nombre</label>
+            <input id="fNombre" type="text" placeholder="Filtrar…" oninput="renderTable()" />
+          </div>
+          <div>
+            <label>Grupo</label>
+            <select id="fGrupo" onchange="renderTable()"><option value="">Todos</option></select>
+          </div>
+          <div>
+            <label>Curso</label>
+            <select id="fCurso" onchange="renderTable()"><option value="">Todos</option></select>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="btn sec" onclick="clearFilters()">Limpiar</button>
+          </div>
+        </div>
+        <p class="error hidden" id="loadErr"></p>
+        <p class="okmsg hidden" id="loadOk"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Nombre</th>
+                <th>Grupo</th>
+                <th>Score</th>
+                <th>%</th>
+                <th>Faltas</th>
+                <th>Tiempo</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="countLab">0 registros</p>
+      </div>
+      <p class="author">Prof. Fabián Soberanes Martín · CONAMAT</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h3 id="dTitle">Detalle</h3>
+      <div id="dMeta" class="muted" style="margin-bottom:0.7rem"></div>
+      <div id="dAns"></div>
+      <button class="btn sec" onclick="closeDetail()">Cerrar</button>
+    </div>
+  </div>
+
+  <!--
+  SQL adicional para que el panel pueda LEER (anon):
+
+  create policy "select examenes panel" on examenes_tema3
+    for select to anon using (true);
+
+  (La seguridad del panel depende de la contraseña TEACHER_PASSWORD
+   y de no publicar la URL del panel a los alumnos.)
+  -->
+
+  <script>
+    // ========== CONFIGURA AQUÍ (igual que en examen-tema3.html) ==========
+    const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
+    const SUPABASE_ANON_KEY = 'TU_ANON_KEY';
+    const TEACHER_PASSWORD = 'conamat2026'; // cámbiala
+    // ====================================================================
+
+    let supabase = null;
+    let rows = [];
+
+    function initSupabase() {
+      if (SUPABASE_URL.includes('TU-PROYECTO') || SUPABASE_ANON_KEY.includes('TU_ANON')) {
+        return null;
+      }
+      return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    function login() {
+      const p = document.getElementById('pass').value;
+      if (p !== TEACHER_PASSWORD) {
+        document.getElementById('loginErr').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('loginErr').classList.add('hidden');
+      sessionStorage.setItem('panel_tema3_ok', '1');
+      showPanel();
+    }
+
+    function logout() {
+      sessionStorage.removeItem('panel_tema3_ok');
+      document.getElementById('panelScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('pass').value = '';
+    }
+
+    function showPanel() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('panelScreen').classList.remove('hidden');
+      supabase = initSupabase();
+      loadData();
+    }
+
+    if (sessionStorage.getItem('panel_tema3_ok') === '1') {
+      showPanel();
+    }
+
+    function fmtTime(sec) {
+      if (sec == null) return '—';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('es-MX', {
+          day: '2-digit', month: '2-digit', year: '2-digit',
+          hour: '2-digit', minute: '2-digit'
+        });
+      } catch { return iso; }
+    }
+
+    async function loadData() {
+      const err = document.getElementById('loadErr');
+      const ok = document.getElementById('loadOk');
+      err.classList.add('hidden');
+      ok.classList.add('hidden');
+
+      if (!supabase) {
+        // fallback localStorage from same browser
+        try {
+          const local = JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]');
+          rows = local.map((r, i) => ({
+            id: i + 1,
+            created_at: r.saved_at || null,
+            ...r
+          })).reverse();
+          fillFilters();
+          renderStats();
+          renderTable();
+          ok.textContent = 'Mostrando datos locales (Supabase no configurado).';
+          ok.classList.remove('hidden');
+        } catch (e) {
+          err.textContent = 'Sin Supabase y sin datos locales.';
+          err.classList.remove('hidden');
+        }
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('examenes_tema3')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        rows = data || [];
+        fillFilters();
+        renderStats();
+        renderTable();
+        ok.textContent = 'Actualizado · ' + rows.length + ' registro(s)';
+        ok.classList.remove('hidden');
+      } catch (e) {
+        console.error(e);
+        err.textContent = 'Error al cargar: ' + (e.message || e) +
+          ' · ¿Activaste la policy de SELECT para anon?';
+        err.classList.remove('hidden');
+        // try local fallback
+        try {
+          const local = JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]');
+          if (local.length) {
+            rows = local.map((r, i) => ({ id: 'L' + (i + 1), created_at: r.saved_at, ...r })).reverse();
+            fillFilters();
+            renderStats();
+            renderTable();
+            err.textContent += ' · Se muestran datos locales de respaldo.';
+          }
+        } catch (_) {}
+      }
+    }
+
+    function fillFilters() {
+      const grupos = [...new Set(rows.map(r => r.grupo).filter(Boolean))].sort();
+      const cursos = [...new Set(rows.map(r => r.curso).filter(Boolean))].sort();
+      const gSel = document.getElementById('fGrupo');
+      const cSel = document.getElementById('fCurso');
+      const gVal = gSel.value, cVal = cSel.value;
+      gSel.innerHTML = '<option value="">Todos</option>' + grupos.map(g => '<option>' + escapeHtml(g) + '</option>').join('');
+      cSel.innerHTML = '<option value="">Todos</option>' + cursos.map(c => '<option>' + escapeHtml(c) + '</option>').join('');
+      gSel.value = gVal;
+      cSel.value = cVal;
+    }
+
+    function filtered() {
+      const n = (document.getElementById('fNombre').value || '').trim().toLowerCase();
+      const g = document.getElementById('fGrupo').value;
+      const c = document.getElementById('fCurso').value;
+      return rows.filter(r => {
+        if (n && !(r.nombre || '').toLowerCase().includes(n)) return false;
+        if (g && r.grupo !== g) return false;
+        if (c && r.curso !== c) return false;
+        return true;
+      });
+    }
+
+    function renderStats() {
+      const list = filtered();
+      const total = list.length;
+      const avg = total ? list.reduce((s, r) => s + (Number(r.porcentaje) || 0), 0) / total : 0;
+      const pass = list.filter(r => (Number(r.porcentaje) || 0) >= 60).length;
+      const withF = list.filter(r => (r.faltas || 0) > 0).length;
+      document.getElementById('sTotal').textContent = total;
+      document.getElementById('sAvg').textContent = avg.toFixed(1) + '%';
+      document.getElementById('sPass').textContent = pass;
+      document.getElementById('sFaults').textContent = withF;
+    }
+
+    function renderTable() {
+      renderStats();
+      const list = filtered();
+      const tb = document.getElementById('tbody');
+      document.getElementById('countLab').textContent = list.length + ' registro(s)';
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="9" class="muted">Sin resultados</td></tr>';
+        return;
+      }
+      tb.innerHTML = list.map((r, idx) => {
+        const pct = Number(r.porcentaje) || 0;
+        const pctBadge = pct >= 60
+          ? '<span class="badge ok">' + pct + '%</span>'
+          : '<span class="badge bad">' + pct + '%</span>';
+        const f = r.faltas || 0;
+        const fBadge = f >= 3
+          ? '<span class="badge bad">' + f + '</span>'
+          : f > 0
+            ? '<span class="badge warn">' + f + '</span>'
+            : '<span class="badge ok">0</span>';
+        const motivo = r.motivo || '—';
+        return '<tr>' +
+          '<td>' + escapeHtml(fmtDate(r.created_at)) + '</td>' +
+          '<td><strong>' + escapeHtml(r.nombre || '—') + '</strong><br><span class="muted">' + escapeHtml(r.curso || '') + '</span></td>' +
+          '<td>' + escapeHtml(r.grupo || '—') + '</td>' +
+          '<td>' + (r.score ?? '—') + '/' + (r.total || 20) + '</td>' +
+          '<td>' + pctBadge + '</td>' +
+          '<td>' + fBadge + '</td>' +
+          '<td>' + fmtTime(r.tiempo_seg) + '</td>' +
+          '<td><span class="badge neutral">' + escapeHtml(motivo) + '</span></td>' +
+          '<td><button class="btn sec" style="padding:0.35rem 0.6rem;font-size:0.78rem" onclick="showDetail(' + idx + ')">Ver</button></td>' +
+          '</tr>';
+      }).join('');
+      // store filtered for detail index
+      window._filtered = list;
+    }
+
+    function clearFilters() {
+      document.getElementById('fNombre').value = '';
+      document.getElementById('fGrupo').value = '';
+      document.getElementById('fCurso').value = '';
+      renderTable();
+    }
+
+    function showDetail(idx) {
+      const list = window._filtered || filtered();
+      const r = list[idx];
+      if (!r) return;
+      document.getElementById('dTitle').textContent = r.nombre || 'Detalle';
+      document.getElementById('dMeta').innerHTML =
+        escapeHtml(r.curso || '') + ' · Grupo ' + escapeHtml(r.grupo || '') +
+        '<br>' + escapeHtml(fmtDate(r.created_at)) +
+        ' · ' + (r.score ?? 0) + '/' + (r.total || 20) +
+        ' (' + (r.porcentaje ?? 0) + '%) · Faltas: ' + (r.faltas || 0) +
+        ' · ' + escapeHtml(r.motivo || '');
+
+      let respuestas = r.respuestas;
+      if (typeof respuestas === 'string') {
+        try { respuestas = JSON.parse(respuestas); } catch { respuestas = []; }
+      }
+      const box = document.getElementById('dAns');
+      if (!Array.isArray(respuestas) || !respuestas.length) {
+        box.innerHTML = '<p class="muted">Sin detalle de respuestas</p>';
+      } else {
+        box.innerHTML = respuestas.map(a => {
+          const cls = a.ok ? 'ok' : 'bad';
+          return '<div class="ans ' + cls + '">' +
+            '<strong>' + (a.n || '') + '.</strong> ' + escapeHtml(a.pregunta || '') +
+            '<br><span class="muted">Elegida:</span> ' + escapeHtml(a.elegida || '—') +
+            (a.ok ? '' : '<br><span class="muted">Correcta:</span> ' + escapeHtml(a.correcta || '—')) +
+            '</div>';
+        }).join('');
+      }
+      document.getElementById('overlay').classList.add('show');
+    }
+
+    function closeDetail() {
+      document.getElementById('overlay').classList.remove('show');
+    }
+
+    function exportCSV() {
+      const list = filtered();
+      if (!list.length) { alert('No hay datos'); return; }
+      const headers = ['fecha', 'nombre', 'curso', 'grupo', 'score', 'total', 'porcentaje', 'faltas', 'tiempo_seg', 'motivo'];
+      const lines = [headers.join(',')];
+      list.forEach(r => {
+        const row = [
+          r.created_at || '',
+          csvEsc(r.nombre),
+          csvEsc(r.curso),
+          csvEsc(r.grupo),
+          r.score ?? '',
+          r.total ?? 20,
+          r.porcentaje ?? '',
+          r.faltas ?? 0,
+          r.tiempo_seg ?? '',
+          csvEsc(r.motivo)
+        ];
+        lines.push(row.join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'examenes_tema3.csv';
+      a.click();
+    }
+
+    function csvEsc(v) {
+      const s = String(v == null ? '' : v);
+      if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('pass').addEventListener('keydown', e => {
+      if (e.key === 'Enter') login();
+    });
+  </script>
+</body>
+</html>
