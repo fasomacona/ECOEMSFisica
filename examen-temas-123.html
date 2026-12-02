@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Examen · Temas 1, 2 y 3</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e1b4b; --accent: #7c3aed; --accent2: #22d3ee;
+      --ok: #10b981; --bad: #ef4444; --warn: #f59e0b; --text: #f1f5f9; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: system-ui, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+      color: var(--text);
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 1rem 1rem 2.5rem; }
+    h1 {
+      text-align: center; font-size: 1.35rem; margin: 0.3rem 0 0.6rem;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .card {
+      background: rgba(30, 27, 75, 0.92); border: 2px solid #4c1d95;
+      border-radius: 16px; padding: 1.2rem 1.1rem; box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    label { display: block; font-weight: 700; font-size: 0.85rem; color: #c4b5fd; margin: 0.55rem 0 0.25rem; }
+    input {
+      width: 100%; padding: 0.7rem 0.85rem; border-radius: 10px;
+      border: 2px solid #4c1d95; background: #0f172a; color: white;
+      font-size: 1rem; font-weight: 600;
+    }
+    input:focus { outline: none; border-color: #a78bfa; }
+    .btn {
+      display: block; width: 100%; margin-top: 1rem;
+      background: linear-gradient(90deg, #7c3aed, #0891b2);
+      color: white; border: none; padding: 0.9rem; font-weight: 800;
+      font-size: 1.05rem; border-radius: 12px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn.sec { background: #334155; margin-top: 0.5rem; }
+    .info { font-size: 0.88rem; color: var(--muted); line-height: 1.45; margin: 0.5rem 0; }
+    .warn-box {
+      background: #450a0a; border: 1px solid #ef4444; border-radius: 10px;
+      padding: 0.65rem 0.75rem; color: #fecaca; font-size: 0.86rem; font-weight: 600; line-height: 1.4;
+    }
+    .author { text-align: center; color: #64748b; font-size: 0.78rem; margin-top: 1rem; }
+    .hud {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; margin-bottom: 0.75rem;
+    }
+    .hud span {
+      background: #1e1b4b; border: 1px solid #4c1d95; border-radius: 10px;
+      padding: 0.4rem 0.5rem; text-align: center; font-weight: 800; font-size: 0.82rem;
+    }
+    .hud .timer { color: #e9d5ff; }
+    .hud .timer.warn { color: #fde68a; border-color: #f59e0b; }
+    .hud .timer.danger { color: #fca5a5; border-color: #ef4444; background: #450a0a; }
+    .hud .faults { color: #fca5a5; }
+    .hud .prog { color: #67e8f9; }
+    .q-num { font-size: 0.8rem; font-weight: 700; color: #a78bfa; margin-bottom: 0.35rem; }
+    .q-tema { display: inline-block; font-size: 0.72rem; font-weight: 700; background: #312e81; color: #c4b5fd; padding: 0.15rem 0.5rem; border-radius: 6px; margin-bottom: 0.4rem; }
+    .q-text { font-size: 1.08rem; font-weight: 700; line-height: 1.35; margin: 0 0 1rem; }
+    .opt {
+      display: block; width: 100%; text-align: left; margin-bottom: 0.45rem;
+      padding: 0.75rem 0.9rem; border-radius: 12px; border: 2px solid #4c1d95;
+      background: #312e81; color: white; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    }
+    .opt:hover:not(:disabled) { border-color: #a78bfa; background: #4c1d95; }
+    .opt.selected { border-color: #22d3ee; background: #0e7490; }
+    .result-score {
+      font-size: 3rem; font-weight: 900; text-align: center;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .result-row {
+      display: flex; justify-content: space-between; padding: 0.45rem 0;
+      border-bottom: 1px solid #312e81; font-weight: 600; font-size: 0.92rem;
+    }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 800;
+    }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .badge.bad { background: #7f1d1d; color: #fca5a5; }
+    .badge.warn { background: #78350f; color: #fde68a; }
+    .fault-overlay {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(127, 29, 29, 0.92); align-items: center; justify-content: center; padding: 1.2rem;
+    }
+    .fault-overlay.show { display: flex; }
+    .fault-box {
+      background: #1c0a0a; border: 3px solid #ef4444; border-radius: 16px;
+      padding: 1.5rem 1.2rem; max-width: 380px; text-align: center;
+    }
+    .fault-box h2 { color: #fca5a5; margin: 0.3rem 0 0.6rem; font-size: 1.3rem; }
+    .fault-box p { color: #fecaca; font-weight: 600; line-height: 1.4; }
+    .fault-count { font-size: 2.2rem; font-weight: 900; color: #fbbf24; margin: 0.5rem 0; }
+    .hidden { display: none !important; }
+    .err-inline { color: #fca5a5; font-weight: 700; font-size: 0.88rem; margin-top: 0.5rem; min-height: 1.2rem; }
+    a.link { color: #67e8f9; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="text-align:center;margin-bottom:0.4rem">
+      <strong style="color:#a78bfa;letter-spacing:0.05em">CONAMAT · Física</strong>
+    </div>
+
+    <div id="regScreen">
+      <h1>Examen · Temas 1, 2 y 3</h1>
+      <div class="card">
+        <p class="info">Movimiento, fuerzas, trabajo-energia, calor, presion, Pascal y electricidad basica · <strong>25 preguntas · 25 minutos</strong>.</p>
+        <div class="warn-box">
+          Si cambias de pestana, minimizas o sales de la ventana, se registra una <strong>falta</strong>.
+          Con <strong>3 faltas</strong> el examen termina automaticamente.
+        </div>
+        <label for="nombre">Nombre completo</label>
+        <input id="nombre" type="text" placeholder="Ej. Ana Lopez Garcia" maxlength="80" autocomplete="name" />
+        <label for="curso">Curso</label>
+        <input id="curso" type="text" placeholder="Ej. Ingreso a bachillerato" maxlength="60" />
+        <label for="grupo">Grupo</label>
+        <input id="grupo" type="text" placeholder="Ej. A / 1 / Matutino" maxlength="40" />
+        <p class="err-inline" id="regErr"></p>
+        <button type="button" class="btn" id="startBtn">Comenzar examen</button>
+        <p class="author">Prof. Fabian Soberanes Martin · CONAMAT</p>
+        <p style="text-align:center;margin:0.6rem 0 0">
+          <a class="link" href="panel-examen-tema3.html">Panel del profesor</a>
+          · <a class="link" href="juegos.html">Juegos</a>
+        </p>
+      </div>
+    </div>
+
+    <div id="examScreen" class="hidden">
+      <div class="hud">
+        <span class="timer" id="timer">00:00</span>
+        <span class="faults" id="faultLab">Faltas: 0/3</span>
+        <span class="prog" id="progLab">1 / 25</span>
+      </div>
+      <div class="card">
+        <div class="q-num" id="qNum">Pregunta 1</div>
+        <div class="q-tema" id="qTema">Tema</div>
+        <div class="q-text" id="qText"></div>
+        <div id="qOpts"></div>
+        <button type="button" class="btn" id="nextBtn" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <div id="resultScreen" class="hidden">
+      <h1>Resultado</h1>
+      <div class="card">
+        <div class="result-score" id="scoreBig">0/25</div>
+        <div class="result-row"><span>Estudiante</span><span id="rNombre">—</span></div>
+        <div class="result-row"><span>Curso / Grupo</span><span id="rCurso">—</span></div>
+        <div class="result-row"><span>Aciertos</span><span id="rAciertos">—</span></div>
+        <div class="result-row"><span>Porcentaje</span><span id="rPct">—</span></div>
+        <div class="result-row"><span>Faltas</span><span id="rFaltas">—</span></div>
+        <div class="result-row"><span>Tiempo usado</span><span id="rTiempo">—</span></div>
+        <div class="result-row"><span>Estado</span><span id="rEstado">—</span></div>
+        <div class="result-row"><span>Guardado</span><span id="rSave">—</span></div>
+        <p class="info" id="endNote" style="margin-top:0.8rem"></p>
+        <button type="button" class="btn sec" id="reloadBtn">Nuevo intento</button>
+        <p class="author">Prof. Fabian Soberanes Martin · CONAMAT</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="fault-overlay" id="faultOverlay">
+    <div class="fault-box">
+      <div style="font-size:2.5rem">!</div>
+      <h2>Falta registrada</h2>
+      <p id="faultText">Se detecto que saliste de la pantalla del examen.</p>
+      <div class="fault-count" id="faultCount">1 / 3</div>
+      <p style="font-size:0.85rem;color:#fca5a5">Con 3 faltas el examen se cierra automaticamente.</p>
+      <button type="button" class="btn" style="background:#b91c1c;margin-top:0.8rem" id="faultOkBtn">Entendido, continuar</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://etucngqlvlcwmdspbkdv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_zs6LEneJQKH2F0XZ4kFvuQ_OMoORP4R';
+    const TABLE_NAME = 'examenes_tema3';
+    const EXAM_SECONDS = 1500;
+    const MAX_FAULTS = 3;
+    const NUM_Q = 25;
+    const TEMAS_TAG = 'Temas 1-2-3';
+
+    const BANK = [
+      { tema: 'T1 Movimiento', q: 'El MRU se caracteriza por…', opts: ['Aceleracion constante distinta de cero', 'Velocidad constante', 'Velocidad siempre cero', 'Solo movimiento circular'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'En MRUA la aceleracion es…', opts: ['Cero', 'Constante', 'Siempre creciente', 'Aleatoria'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'La velocidad es…', opts: ['Solo escalar', 'Vectorial (magnitud y direccion)', 'Solo una fuerza', 'Igual a la masa'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'La rapidez es…', opts: ['Vectorial', 'Escalar (solo magnitud)', 'Una aceleracion', 'Un desplazamiento'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'Desplazamiento es…', opts: ['La trayectoria completa', 'Vector del punto inicial al final', 'Solo el tiempo', 'La masa del movil'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'En caida libre (sin aire) la aceleracion es…', opts: ['Cero', 'g hacia abajo', 'Variable al azar', 'Horizontal'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'Un valor tipico de g es…', opts: ['9.8 m/s^2', '3×10^8 m/s', '1 Pa', '100 °C'], ok: 0 },
+      { tema: 'T1 Movimiento', q: 'En una grafica v-t, la pendiente representa…', opts: ['Posicion', 'Aceleracion', 'Masa', 'Presion'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'En MRU, la grafica x-t es…', opts: ['Una parabola', 'Una recta', 'Un circulo', 'Una onda'], ok: 1 },
+      { tema: 'T1 Movimiento', q: 'vf = vi + a·t corresponde a…', opts: ['MRU', 'MRUA', 'Solo caida libre en la Luna', 'Ley de Ohm'], ok: 1 },
+      { tema: 'T2 Fuerzas', q: 'La primera ley de Newton habla de…', opts: ['F = m·a', 'Inercia', 'Accion y reaccion', 'Solo gravedad'], ok: 1 },
+      { tema: 'T2 Fuerzas', q: 'La segunda ley de Newton es…', opts: ['F = m·a', 'P = F/A', 'V = I·R', 'E = m·c^2'], ok: 0 },
+      { tema: 'T2 Fuerzas', q: 'La tercera ley de Newton indica…', opts: ['Solo inercia', 'Accion y reaccion', 'Que no hay fuerzas', 'Solo peso'], ok: 1 },
+      { tema: 'T2 Fuerzas', q: 'El peso se calcula aproximadamente como…', opts: ['m/V', 'm·g', 'F/A', '½mv^2'], ok: 1 },
+      { tema: 'T2 Fuerzas', q: 'La unidad de fuerza en el SI es…', opts: ['Joule', 'Newton', 'Pascal', 'Watt'], ok: 1 },
+      { tema: 'T2 Fuerzas', q: 'La masa mide…', opts: ['El peso en newtons', 'La inercia (cantidad de materia)', 'Solo la temperatura', 'La presion'], ok: 1 },
+      { tema: 'T2 Trabajo-Energia', q: 'El trabajo mecanico se relaciona con…', opts: ['Fuerza y desplazamiento', 'Solo temperatura', 'Solo corriente', 'Solo densidad'], ok: 0 },
+      { tema: 'T2 Trabajo-Energia', q: 'La energia cinetica es…', opts: ['m·g·h', '½ m v^2', 'F/A', 'I·R'], ok: 1 },
+      { tema: 'T2 Trabajo-Energia', q: 'La energia potencial gravitatoria es…', opts: ['½ m v^2', 'm·g·h', 'P·V', 'V/I'], ok: 1 },
+      { tema: 'T2 Trabajo-Energia', q: 'La unidad de energia/trabajo en el SI es…', opts: ['Newton', 'Joule', 'Pascal', 'Ampere'], ok: 1 },
+      { tema: 'T2 Trabajo-Energia', q: 'La potencia es…', opts: ['Trabajo / tiempo', 'Fuerza / area', 'Masa · g', 'Solo voltaje'], ok: 0 },
+      { tema: 'T3 Calor', q: 'El calor es…', opts: ['Igual a la temperatura', 'Energia transferida por diferencia de T', 'Una fuerza', 'Solo luz'], ok: 1 },
+      { tema: 'T3 Calor', q: 'La temperatura mide…', opts: ['El calor total', 'La agitacion molecular', 'Solo la presion', 'La masa'], ok: 1 },
+      { tema: 'T3 Calor', q: 'Escala absoluta de temperatura:', opts: ['Celsius', 'Fahrenheit', 'Kelvin', 'Grados de trabajo'], ok: 2 },
+      { tema: 'T3 Calor', q: 'Formas de transferencia de calor:', opts: ['Solo friccion', 'Conduccion, conveccion y radiacion', 'Solo Pascal', 'Solo Ohm'], ok: 1 },
+      { tema: 'T3 Presion', q: 'P = F/A es…', opts: ['Potencia', 'Presion', 'Energia', 'Temperatura'], ok: 1 },
+      { tema: 'T3 Presion', q: 'Unidad de presion en el SI:', opts: ['Joule', 'Pascal', 'Watt', 'Newton'], ok: 1 },
+      { tema: 'T3 Pascal', q: 'Principio de Pascal: la presion en un fluido confinado…', opts: ['Solo baja', 'Se transmite en todas direcciones', 'No existe', 'Solo hacia arriba'], ok: 1 },
+      { tema: 'T3 Pascal', q: 'Una prensa hidraulica multiplica…', opts: ['La temperatura', 'La fuerza (por areas)', 'La masa del fluido', 'El color'], ok: 1 },
+      { tema: 'T3 Ohm', q: 'Ley de Ohm: V =', opts: ['I/R', 'I·R', 'I+R', 'R/I'], ok: 1 },
+      { tema: 'T3 Ohm', q: 'Unidad de corriente electrica:', opts: ['Volt', 'Ampere', 'Ohm', 'Watt'], ok: 1 },
+      { tema: 'T3 Cargas', q: 'Cargas del mismo signo…', opts: ['Se atraen', 'Se repelen', 'No interactuan', 'Se anulan'], ok: 1 },
+      { tema: 'T3 Magnetismo', q: 'Los imanes tienen…', opts: ['Un solo polo', 'Polo norte y polo sur', 'Solo carga +', 'Solo calor'], ok: 1 },
+      { tema: 'T3 Arquimedes', q: 'El empuje es igual al…', opts: ['Peso del objeto en el aire', 'Peso del fluido desalojado', 'Volumen solo', 'Area'], ok: 1 },
+      { tema: 'T3 Densidad', q: 'Densidad ρ =', opts: ['m/V', 'V/m', 'F/A', 'm·g'], ok: 0 }
+    ];
+
+    let supabaseClient = null;
+    let student = { nombre: '', curso: '', grupo: '' };
+    let questions = [];
+    let current = 0;
+    let answers = [];
+    let faults = 0;
+    let timeLeft = EXAM_SECONDS;
+    let timerId = null;
+    let examActive = false;
+    let faultOpen = false;
+    let finished = false;
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    function fmt(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function initSupabase() {
+      try {
+        const lib = window.supabase;
+        if (!lib || typeof lib.createClient !== 'function') {
+          console.warn('Supabase SDK no cargado');
+          return null;
+        }
+        return lib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (e) {
+        console.error(e);
+        return null;
+      }
+    }
+
+    function startExam() {
+      const err = document.getElementById('regErr');
+      err.textContent = '';
+      const nombre = (document.getElementById('nombre').value || '').trim();
+      const curso = (document.getElementById('curso').value || '').trim();
+      const grupo = (document.getElementById('grupo').value || '').trim();
+      if (!nombre || !curso || !grupo) {
+        err.textContent = 'Completa nombre, curso y grupo.';
+        return;
+      }
+      try {
+        student = { nombre: nombre, curso: curso, grupo: grupo };
+        supabaseClient = initSupabase();
+
+        const pool = shuffle(BANK).slice(0, NUM_Q);
+        questions = pool.map(function (q) {
+          const order = shuffle([0, 1, 2, 3]);
+          const opts = order.map(function (i) { return q.opts[i]; });
+          const ok = order.indexOf(q.ok);
+          return { q: q.q, opts: opts, ok: ok, tema: q.tema || '' };
+        });
+        answers = [];
+        for (let i = 0; i < NUM_Q; i++) answers.push(null);
+        current = 0;
+        faults = 0;
+        timeLeft = EXAM_SECONDS;
+        finished = false;
+        examActive = true;
+        faultOpen = false;
+
+        document.getElementById('regScreen').classList.add('hidden');
+        document.getElementById('examScreen').classList.remove('hidden');
+        document.getElementById('resultScreen').classList.add('hidden');
+        document.getElementById('faultLab').textContent = 'Faltas: 0/3';
+        showQuestion();
+        startTimer();
+        attachAntiCheat();
+      } catch (e) {
+        console.error(e);
+        err.textContent = 'Error al iniciar: ' + (e.message || e);
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      updateTimerUI();
+      timerId = setInterval(function () {
+        if (!examActive || finished) return;
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 0) endExam('tiempo');
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById('timer');
+      el.textContent = fmt(timeLeft);
+      el.className = 'timer';
+      if (timeLeft <= 60) el.classList.add('danger');
+      else if (timeLeft <= 180) el.classList.add('warn');
+    }
+
+    function showQuestion() {
+      const q = questions[current];
+      document.getElementById('qNum').textContent = 'Pregunta ' + (current + 1) + ' de ' + NUM_Q;
+      document.getElementById('progLab').textContent = (current + 1) + ' / ' + NUM_Q;
+      document.getElementById('qTema').textContent = q.tema || 'CONAMAT';
+      document.getElementById('qText').textContent = q.q;
+      const box = document.getElementById('qOpts');
+      box.innerHTML = '';
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.disabled = true;
+      nextBtn.textContent = current === NUM_Q - 1 ? 'Finalizar examen' : 'Siguiente';
+
+      q.opts.forEach(function (o, i) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'opt';
+        b.textContent = o;
+        b.addEventListener('click', function () { selectOpt(i, b); });
+        box.appendChild(b);
+      });
+
+      if (answers[current] !== null) {
+        const chosen = answers[current].choice;
+        const btns = box.querySelectorAll('.opt');
+        if (btns[chosen]) btns[chosen].classList.add('selected');
+        nextBtn.disabled = false;
+      }
+    }
+
+    function selectOpt(i, btn) {
+      if (finished || !examActive) return;
+      var btns = document.querySelectorAll('.opt');
+      for (var k = 0; k < btns.length; k++) btns[k].classList.remove('selected');
+      btn.classList.add('selected');
+      answers[current] = {
+        choice: i,
+        ok: i === questions[current].ok,
+        q: questions[current].q
+      };
+      document.getElementById('nextBtn').disabled = false;
+    }
+
+    function nextQuestion() {
+      if (answers[current] === null) return;
+      if (current < NUM_Q - 1) {
+        current++;
+        showQuestion();
+      } else {
+        endExam('completado');
+      }
+    }
+
+    function attachAntiCheat() {
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('blur', onBlur);
+    }
+    function detachAntiCheat() {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    }
+    function onVisibility() {
+      if (!examActive || finished || faultOpen) return;
+      if (document.hidden) registerFault('Cambiaste de pestana o minimizaste la ventana');
+    }
+    function onBlur() {
+      if (!examActive || finished || faultOpen) return;
+      setTimeout(function () {
+        if (!examActive || finished || faultOpen) return;
+        if (document.hidden || !document.hasFocus()) {
+          registerFault('La ventana del examen perdio el foco');
+        }
+      }, 250);
+    }
+
+    function registerFault(reason) {
+      if (!examActive || finished || faultOpen) return;
+      faults++;
+      document.getElementById('faultLab').textContent = 'Faltas: ' + faults + '/3';
+      faultOpen = true;
+      document.getElementById('faultText').textContent = reason + '.';
+      document.getElementById('faultCount').textContent = faults + ' / ' + MAX_FAULTS;
+      document.getElementById('faultOverlay').classList.add('show');
+      if (faults >= MAX_FAULTS) {
+        document.getElementById('faultText').textContent = reason + '. Has acumulado 3 faltas: el examen se cierra.';
+        setTimeout(function () {
+          closeFault();
+          endExam('faltas');
+        }, 1600);
+      }
+    }
+    function closeFault() {
+      document.getElementById('faultOverlay').classList.remove('show');
+      faultOpen = false;
+    }
+
+    async function endExam(motivo) {
+      if (finished) return;
+      finished = true;
+      examActive = false;
+      clearInterval(timerId);
+      detachAntiCheat();
+      closeFault();
+
+      const used = EXAM_SECONDS - Math.max(0, timeLeft);
+      let aciertos = 0;
+      const detalle = questions.map(function (q, i) {
+        const a = answers[i];
+        const correct = a && a.ok;
+        if (correct) aciertos++;
+        return {
+          n: i + 1,
+          tema: q.tema || '',
+          pregunta: q.q,
+          elegida: a ? q.opts[a.choice] : null,
+          correcta: q.opts[q.ok],
+          ok: !!correct
+        };
+      });
+      const pct = Math.round((aciertos / NUM_Q) * 1000) / 10;
+
+      document.getElementById('examScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.remove('hidden');
+      document.getElementById('scoreBig').textContent = aciertos + '/' + NUM_Q;
+      document.getElementById('rNombre').textContent = student.nombre;
+      document.getElementById('rCurso').textContent = student.curso + ' · ' + student.grupo;
+      document.getElementById('rAciertos').textContent = aciertos + ' de ' + NUM_Q;
+      document.getElementById('rPct').textContent = pct + '%';
+      document.getElementById('rFaltas').innerHTML = faults + ' / 3';
+      document.getElementById('rTiempo').textContent = fmt(used);
+      const motivoTxt = ({ completado: 'Completado', tiempo: 'Tiempo agotado', faltas: 'Cerrado por 3 faltas' })[motivo] || motivo;
+      document.getElementById('rEstado').textContent = motivoTxt;
+      document.getElementById('endNote').textContent =
+        motivo === 'faltas' ? 'El examen termino por 3 salidas de pantalla.'
+        : motivo === 'tiempo' ? 'Se agotaron los ' + (EXAM_SECONDS / 60) + ' minutos.'
+        : 'Has terminado las ' + NUM_Q + ' preguntas.';
+
+      const payload = {
+        nombre: student.nombre,
+        curso: student.curso,
+        grupo: student.grupo,
+        score: aciertos,
+        total: NUM_Q,
+        porcentaje: pct,
+        faltas: faults,
+        tiempo_seg: used,
+        motivo: TEMAS_TAG + ' · ' + motivoTxt,
+        respuestas: detalle
+      };
+
+      const saveEl = document.getElementById('rSave');
+      if (!supabaseClient) {
+        saveLocal(payload);
+        saveEl.innerHTML = '<span class="badge warn">Guardado local (SDK no disponible)</span>';
+        return;
+      }
+      saveEl.textContent = 'Guardando...';
+      try {
+        const res = await supabaseClient.from(TABLE_NAME).insert([payload]);
+        if (res.error) throw res.error;
+        saveEl.innerHTML = '<span class="badge ok">Guardado en Supabase</span>';
+      } catch (e) {
+        console.error(e);
+        saveLocal(payload);
+        saveEl.innerHTML = '<span class="badge bad">Error nube · respaldo local</span>';
+      }
+    }
+
+    function saveLocal(payload) {
+      try {
+        const key = 'examenes_conamat_local';
+        const prev = JSON.parse(localStorage.getItem(key) || '[]');
+        prev.push(Object.assign({}, payload, { saved_at: new Date().toISOString(), temas: TEMAS_TAG }));
+        localStorage.setItem(key, JSON.stringify(prev));
+      } catch (e) {}
+    }
+
+    function bindUI() {
+      var startBtn = document.getElementById('startBtn');
+      var nextBtn = document.getElementById('nextBtn');
+      var faultOkBtn = document.getElementById('faultOkBtn');
+      var reloadBtn = document.getElementById('reloadBtn');
+      if (startBtn) startBtn.onclick = startExam;
+      if (nextBtn) nextBtn.onclick = nextQuestion;
+      if (faultOkBtn) faultOkBtn.onclick = closeFault;
+      if (reloadBtn) reloadBtn.onclick = function () { location.reload(); };
+      ['nombre', 'curso', 'grupo'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.onkeydown = function (e) {
+          if (e.key === 'Enter') startExam();
+        };
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindUI);
+    } else {
+      bindUI();
+    }
+  </script>
+</body>
+</html>

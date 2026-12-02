@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Examen Tema 3 · CONAMAT</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -223,8 +223,8 @@
 
   <script>
     // ========== CONFIGURA AQUÍ (igual que en examen-tema3.html) ==========
-    const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
-    const SUPABASE_ANON_KEY = 'TU_ANON_KEY';
+    const SUPABASE_URL = 'https://etucngqlvlcwmdspbkdv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_zs6LEneJQKH2F0XZ4kFvuQ_OMoORP4R';
     const TEACHER_PASSWORD = 'conamat2026'; // cámbiala
     // ====================================================================
 
@@ -294,7 +294,10 @@
       if (!supabase) {
         // fallback localStorage from same browser
         try {
-          const local = JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]');
+          const local = [
+          ...JSON.parse(localStorage.getItem('examenes_conamat_local') || '[]'),
+          ...JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]')
+        ];
           rows = local.map((r, i) => ({
             id: i + 1,
             created_at: r.saved_at || null,
@@ -331,7 +334,10 @@
         err.classList.remove('hidden');
         // try local fallback
         try {
-          const local = JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]');
+          const local = [
+          ...JSON.parse(localStorage.getItem('examenes_conamat_local') || '[]'),
+          ...JSON.parse(localStorage.getItem('examenes_tema3_local') || '[]')
+        ];
           if (local.length) {
             rows = local.map((r, i) => ({ id: 'L' + (i + 1), created_at: r.saved_at, ...r })).reverse();
             fillFilters();
