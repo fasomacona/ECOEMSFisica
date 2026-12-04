@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Tres en linea · Tema 4 · CONAMAT</title>
+  <style>
+    body { background:#0f172a; color:#e2e8f0; font-family:system-ui,sans-serif; margin:0; min-height:100vh; }
+    .wrap { max-width:480px; margin:0 auto; padding:0.75rem 0.9rem 2rem; }
+    a { color:#67e8f9; font-weight:600; text-decoration:none; }
+    h1 { text-align:center; font-size:1.25rem; margin:0.3rem 0 0.5rem;
+      background:linear-gradient(90deg,#22d3ee,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .card { background:#1e293b; border:2px solid #334155; border-radius:14px; padding:1rem; }
+    .names { display:grid; grid-template-columns:1fr auto 1fr; gap:0.4rem; align-items:center; margin:0.6rem 0; }
+    .names input { width:100%; padding:0.55rem; border-radius:10px; border:2px solid #475569; background:#0f172a; color:#fff; font-weight:700; text-align:center; }
+    .vs { font-weight:900; color:#fbbf24; }
+    .btn { background:linear-gradient(90deg,#0891b2,#7c3aed); color:#fff; border:none; padding:0.7rem 1.1rem; font-weight:800; border-radius:12px; cursor:pointer; font-size:0.95rem; width:100%; margin-top:0.5rem; }
+    .opts { display:flex; flex-wrap:wrap; gap:0.3rem; justify-content:center; margin:0.4rem 0; }
+    .opts button { padding:0.35rem 0.6rem; border-radius:999px; border:2px solid #475569; background:#0f172a; color:#cbd5e1; font-weight:700; cursor:pointer; font-size:0.78rem; }
+    .opts button.on { background:#0891b2; border-color:#67e8f9; color:#fff; }
+    .info { font-size:0.85rem; color:#94a3b8; line-height:1.4; }
+    .author { color:#64748b; font-size:0.75rem; text-align:center; margin-top:0.7rem; }
+    .turn { text-align:center; font-weight:800; padding:0.4rem; border-radius:10px; margin-bottom:0.5rem; }
+    .turn.p0 { background:rgba(34,211,238,0.2); color:#67e8f9; border:2px solid #22d3ee; }
+    .turn.p1 { background:rgba(251,191,36,0.2); color:#fde68a; border:2px solid #fbbf24; }
+    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:280px; margin:0.6rem auto; }
+    .cell { aspect-ratio:1; border-radius:12px; border:2px solid #475569; background:#0f172a; font-size:2rem; font-weight:900; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .cell:hover:not(:disabled) { border-color:#22d3ee; background:#164e63; }
+    .cell:disabled { cursor:default; }
+    .cell.x { color:#22d3ee; }
+    .cell.o { color:#fbbf24; }
+    .cell.win { background:#14532d; border-color:#4ade80; }
+    .msg { text-align:center; font-weight:700; min-height:1.3rem; margin:0.4rem 0; color:#94a3b8; }
+    .hud { display:flex; justify-content:space-between; gap:0.4rem; font-weight:700; font-size:0.82rem; margin-bottom:0.4rem; }
+    .hud span { background:#1e293b; border:1px solid #334155; padding:0.3rem 0.5rem; border-radius:8px; flex:1; text-align:center; }
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:50; align-items:center; justify-content:center; padding:1rem; }
+    .overlay.show { display:flex; }
+    .modal { background:#1e293b; border:2px solid #22d3ee; border-radius:16px; padding:1rem; max-width:400px; width:100%; max-height:90vh; overflow-y:auto; }
+    .modal-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem; }
+    .modal h3 { margin:0; color:#67e8f9; font-size:0.88rem; }
+    .q-timer { background:#0f172a; color:#fbbf24; font-weight:800; padding:0.2rem 0.5rem; border-radius:8px; border:1px solid #a78bfa; }
+    .q-timer.low { color:#fca5a5; border-color:#ef4444; }
+    .tag { display:inline-block; font-size:0.72rem; font-weight:700; background:#0c4a6e; color:#a5f3fc; padding:0.12rem 0.45rem; border-radius:6px; margin-bottom:0.3rem; }
+    .modal p { margin:0 0 0.6rem; font-weight:600; font-size:0.98rem; line-height:1.35; }
+    .q-opt { display:block; width:100%; text-align:left; margin-bottom:0.35rem; padding:0.55rem 0.7rem; border-radius:10px; border:2px solid #334155; background:#0f172a; color:#fff; font-size:0.88rem; cursor:pointer; font-weight:500; }
+    .q-opt:hover:not(:disabled) { border-color:#22d3ee; }
+    .q-opt.ok { border-color:#10b981; background:#064e3b; }
+    .q-opt.bad { border-color:#ef4444; background:#7f1d1d; }
+    .q-fb { margin-top:0.35rem; font-weight:700; font-size:0.84rem; min-height:1.1rem; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem">
+      <a href="juegos.html">← Juegos</a>
+      <span style="font-weight:700;color:#a78bfa">Tema 4</span>
+    </div>
+
+    <div id="start" class="card">
+      <div style="text-align:center;font-size:2rem">⭕❌</div>
+      <h1>Tres en linea · Tema 4</h1>
+      <p class="info">Estructura de la materia, atomos, ondas, optica y electromagnetismo basico.<br>
+        <strong>Para colocar X u O debes acertar la pregunta.</strong> Fallo = pierdes el turno.</p>
+      <div class="names">
+        <input id="n0" value="Jugador 1" maxlength="14" />
+        <span class="vs">VS</span>
+        <input id="n1" value="Jugador 2" maxlength="14" />
+      </div>
+      <p style="margin:0.3rem 0;font-weight:700;color:#94a3b8;font-size:0.82rem;text-align:center">Tiempo por pregunta</p>
+      <div class="opts" id="tPick">
+        <button type="button" data-s="12">12 s</button>
+        <button type="button" data-s="15" class="on">15 s</button>
+        <button type="button" data-s="20">20 s</button>
+        <button type="button" data-s="0">Libre</button>
+      </div>
+      <button class="btn" id="goBtn">¡Jugar!</button>
+      <p class="author">Prof. Fabian Soberanes Martin · CONAMAT</p>
+    </div>
+
+    <div id="game" class="hidden">
+      <div class="hud">
+        <span id="s0">J1: 0</span>
+        <span id="s1">J2: 0</span>
+      </div>
+      <div class="turn p0" id="turnBan">Turno</div>
+      <div class="board" id="board"></div>
+      <div class="msg" id="msg">Elige una casilla</div>
+      <button class="btn" id="resetBtn" style="margin-top:0.6rem">Nueva ronda</button>
+    </div>
+
+    <div id="end" class="card hidden" style="text-align:center;margin-top:0.5rem">
+      <div id="endEmoji" style="font-size:2.2rem">🏆</div>
+      <h1 id="endTitle">Victoria</h1>
+      <p id="endMsg" class="info"></p>
+      <button class="btn" id="againBtn">Jugar otra vez</button>
+      <p style="margin-top:0.6rem"><a href="juegos.html">← Juegos</a></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="mTitle">Pregunta</h3>
+        <div class="q-timer" id="qT">15</div>
+      </div>
+      <span class="tag" id="qTag">Tema 4</span>
+      <p id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="q-fb" id="qFb"></div>
+    </div>
+  </div>
+
+  <script>
+    const Q = [
+      { tag:'Atomos', q:'El nucleo atomico contiene…', opts:['Solo electrones','Protones y neutrones','Solo neutrones','Solo fotones'], ok:1 },
+      { tag:'Atomos', q:'El electron tiene carga…', opts:['Positiva','Negativa','Nula','Variable'], ok:1 },
+      { tag:'Atomos', q:'El proton tiene carga…', opts:['Negativa','Positiva','Nula','Magnetica'], ok:1 },
+      { tag:'Atomos', q:'El neutrón es…', opts:['Carga +1','Carga -1','Electricamente neutro','Un foton'], ok:2 },
+      { tag:'Atomos', q:'El numero atomico indica…', opts:['Numero de neutrones','Numero de protones','Masa total','Numero de moleculas'], ok:1 },
+      { tag:'Atomos', q:'Isotopos de un elemento tienen…', opts:['Mismo numero de protones, distinto de neutrones','Distinto numero de protones','Solo electrones distintos','Misma masa siempre'], ok:0 },
+      { tag:'Atomos', q:'Quien propuso el modelo planetario del atomo (con nucleus)?', opts:['Dalton','Thomson','Rutherford','Newton'], ok:2 },
+      { tag:'Atomos', q:'En el modelo de Bohr, los electrones…', opts:['Estan fijos en el nucleo','Orbitan en niveles permitidos','No existen','Solo son ondas de sonido'], ok:1 },
+      { tag:'Ondas', q:'La velocidad de una onda es…', opts:['v = λ · f','v = F/A','v = m·g','v = I·R'], ok:0 },
+      { tag:'Ondas', q:'La frecuencia se mide en…', opts:['Metros','Hertz (Hz)','Newtons','Pascales'], ok:1 },
+      { tag:'Ondas', q:'La longitud de onda es…', opts:['El tiempo de un ciclo','La distancia entre crestas sucesivas','La amplitud al cuadrado','La masa de la onda'], ok:1 },
+      { tag:'Ondas', q:'El sonido necesita…', opts:['Vacio absoluto','Un medio material','Solo luz','Solo imanes'], ok:1 },
+      { tag:'Ondas', q:'En el vacio, el sonido…', opts:['Viaja mas rapido','No se propaga','Se vuelve luz','Aumenta su masa'], ok:1 },
+      { tag:'Ondas', q:'Las ondas electromagneticas…', opts:['Necesitan aire siempre','Pueden viajar en el vacio','Solo existen en el agua','No transportan energia'], ok:1 },
+      { tag:'Optica', q:'En la reflexion, el angulo de incidencia…', opts:['Es el doble del reflejado','Es igual al de reflexion','Es siempre 90°','No existe'], ok:1 },
+      { tag:'Optica', q:'La refraccion ocurre cuando la luz…', opts:['Rebota en un espejo','Cambia de medio y de direccion','Desaparece','Se vuelve sonido'], ok:1 },
+      { tag:'Optica', q:'Un prisma puede…', opts:['Solo reflejar sonido','Dispersar la luz blanca en colores','Aumentar la masa','Crear protones'], ok:1 },
+      { tag:'Optica', q:'Una lente convexa (convergente)…', opts:['Dispersa siempre los rayos','Puede concentrar rayos paralelos','No afecta la luz','Solo funciona con sonido'], ok:1 },
+      { tag:'Optica', q:'Una lente concava (divergente)…', opts:['Concentra siempre en un punto','Dispersa los rayos','Es un iman','Mide presion'], ok:1 },
+      { tag:'Optica', q:'La luz visible es una onda…', opts:['Mecanica longitudinal','Electromagnetica','Solo de sonido','De presion hidraulica'], ok:1 },
+      { tag:'EM', q:'Faraday relaciono…', opts:['Solo calor y masa','Electricidad y magnetismo (induccion)','Solo optica y sonido','Solo densidad'], ok:1 },
+      { tag:'EM', q:'Un iman genera…', opts:['Solo calor','Campo magnetico','Solo presion','Solo masa'], ok:1 },
+      { tag:'EM', q:'Una corriente electrica puede…', opts:['Solo enfriar','Producir efectos magneticos','Eliminar la gravedad','Crear neutrones libres siempre'], ok:1 },
+      { tag:'Estructura', q:'Molecula es…', opts:['Solo un proton','Agrupacion de atomos unidos','Un tipo de onda','Una unidad de presion'], ok:1 },
+      { tag:'Estructura', q:'El estado solido se caracteriza por…', opts:['Forma y volumen variables','Forma y volumen definidos','Solo volumen fijo','Sin particulas'], ok:1 },
+      { tag:'Estructura', q:'En un gas, las particulas…', opts:['Estan fijas en red','Se mueven con mucha libertad','No tienen energia','Solo vibran en su sitio'], ok:1 },
+      { tag:'Ondas', q:'La amplitud de una onda se relaciona con…', opts:['La frecuencia solo','La energia o intensidad transportada','El color del vacio','La masa del electron'], ok:1 },
+      { tag:'Optica', q:'El espejo plano forma imagenes…', opts:['Siempre reales e invertidas','Virtuales, del mismo tamaño (aprox.)','Solo de sonidos','Sin reflexion'], ok:1 },
+      { tag:'Atomos', q:'Si un atomo pierde electrones, queda…', opts:['Con carga negativa','Con carga positiva (ion positivo)','Neutro siempre','Sin nucleo'], ok:1 },
+      { tag:'Atomos', q:'La masa del atomo esta casi toda en…', opts:['La nube de electrones','El nucleo','Los fotones','El vacio exterior'], ok:1 },
+      { tag:'Ondas', q:'Ultrasonido significa…', opts:['Frecuencia por debajo del oido humano','Frecuencia por encima del rango audible humano','Solo luz ultravioleta','Presion cero'], ok:1 },
+      { tag:'EM', q:'La luz, las ondas de radio y los rayos X son…', opts:['Ondas mecanicas en el aire','Ondas electromagneticas','Solo particulas de sonido','Fluidos de Pascal'], ok:1 }
+    ];
+
+    let names=['Jugador 1','Jugador 2'], scores=[0,0], turn=0, board, pending=null;
+    let qTime=15, qId=null, qLeft=15, used=[], over=false, busy=false;
+
+    document.querySelectorAll('#tPick button').forEach(b=>{
+      b.onclick=()=>{ document.querySelectorAll('#tPick button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); qTime=+b.dataset.s; };
+    });
+
+    function start(){
+      names[0]=(document.getElementById('n0').value||'Jugador 1').trim();
+      names[1]=(document.getElementById('n1').value||'Jugador 2').trim();
+      scores=[0,0]; turn=Math.random()<0.5?0:1; used=[];
+      document.getElementById('start').classList.add('hidden');
+      document.getElementById('end').classList.add('hidden');
+      document.getElementById('game').classList.remove('hidden');
+      newRound();
+    }
+
+    function newRound(){
+      board=Array(9).fill(null); over=false; busy=false; pending=null;
+      render(); update();
+      document.getElementById('msg').textContent='Elige una casilla vacia';
+    }
+
+    function render(){
+      const b=document.getElementById('board'); b.innerHTML='';
+      for(let i=0;i<9;i++){
+        const c=document.createElement('button');
+        c.className='cell'+(board[i]==='X'?' x':board[i]==='O'?' o':'');
+        c.textContent=board[i]||'';
+        c.disabled=!!board[i]||over||busy;
+        c.onclick=()=>pick(i);
+        b.appendChild(c);
+      }
+    }
+
+    function update(){
+      document.getElementById('s0').textContent=names[0]+': '+scores[0];
+      document.getElementById('s1').textContent=names[1]+': '+scores[1];
+      const t=document.getElementById('turnBan');
+      t.className='turn p'+turn;
+      t.textContent='Turno de '+names[turn]+' ('+(turn===0?'X':'O')+')';
+    }
+
+    function pick(i){
+      if(over||busy||board[i]) return;
+      pending=i; busy=true; render(); ask();
+    }
+
+    function randQ(){
+      let pool=Q.map((_,i)=>i).filter(i=>!used.includes(i));
+      if(!pool.length){ used=[]; pool=Q.map((_,i)=>i); }
+      const i=pool[Math.floor(Math.random()*pool.length)];
+      used.push(i); return Q[i];
+    }
+
+    function ask(){
+      const q=randQ();
+      document.getElementById('mTitle').textContent=names[turn]+' · casilla '+(pending+1);
+      document.getElementById('qTag').textContent=q.tag;
+      document.getElementById('qText').textContent=q.q;
+      const box=document.getElementById('qOpts'); box.innerHTML='';
+      document.getElementById('qFb').textContent='';
+      q.opts.forEach((o,i)=>{
+        const b=document.createElement('button'); b.className='q-opt'; b.textContent=o;
+        b.onclick=()=>ans(i,q); box.appendChild(b);
+      });
+      document.getElementById('ov').classList.add('show');
+      clearInterval(qId);
+      const el=document.getElementById('qT');
+      if(qTime>0){
+        qLeft=qTime; el.textContent=qLeft+' s'; el.className='q-timer';
+        qId=setInterval(()=>{
+          qLeft--; el.textContent=qLeft+' s';
+          if(qLeft<=5) el.classList.add('low');
+          if(qLeft<=0){ clearInterval(qId); fail('Tiempo agotado'); }
+        },1000);
+      } else { el.textContent='∞'; el.className='q-timer'; }
+    }
+
+    function ans(i,q){
+      clearInterval(qId);
+      document.querySelectorAll('.q-opt').forEach((b,j)=>{ b.disabled=true; if(j===q.ok)b.classList.add('ok'); if(j===i&&i!==q.ok)b.classList.add('bad'); });
+      if(i===q.ok){
+        document.getElementById('qFb').style.color='#6ee7b7';
+        document.getElementById('qFb').textContent='Correcto · colocando ficha';
+        setTimeout(()=>{ document.getElementById('ov').classList.remove('show'); place(); },500);
+      } else {
+        document.getElementById('qFb').style.color='#fca5a5';
+        document.getElementById('qFb').textContent='Incorrecto: '+q.opts[q.ok];
+        setTimeout(()=>fail(null),900);
+      }
+    }
+
+    function fail(msg){
+      document.getElementById('ov').classList.remove('show');
+      document.getElementById('msg').textContent=msg||'Fallaste · pasa el turno';
+      pending=null; turn=1-turn; busy=false; update(); render();
+    }
+
+    function place(){
+      board[pending]=turn===0?'X':'O';
+      pending=null;
+      const w=winner();
+      if(w){
+        over=true; scores[turn]++;
+        highlight(w.line); update(); render();
+        document.getElementById('msg').textContent='Gana '+names[turn]+'!';
+        setTimeout(()=>showEnd(names[turn]),700);
+        return;
+      }
+      if(board.every(Boolean)){
+        over=true; document.getElementById('msg').textContent='Empate';
+        setTimeout(()=>showEnd(null),700); return;
+      }
+      turn=1-turn; busy=false; update(); render();
+      document.getElementById('msg').textContent='Elige una casilla';
+    }
+
+    function winner(){
+      const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      for(const line of L){
+        const [a,b,c]=line;
+        if(board[a]&&board[a]===board[b]&&board[a]===board[c]) return {mark:board[a],line};
+      }
+      return null;
+    }
+
+    function highlight(line){
+      const cells=document.querySelectorAll('.cell');
+      line.forEach(i=>cells[i]&&cells[i].classList.add('win'));
+    }
+
+    function showEnd(winner){
+      document.getElementById('game').classList.add('hidden');
+      document.getElementById('end').classList.remove('hidden');
+      if(!winner){
+        document.getElementById('endEmoji').textContent='🤝';
+        document.getElementById('endTitle').textContent='Empate';
+      } else {
+        document.getElementById('endEmoji').textContent='🏆';
+        document.getElementById('endTitle').textContent='Gana '+winner;
+      }
+      document.getElementById('endMsg').textContent=names[0]+': '+scores[0]+' · '+names[1]+': '+scores[1];
+    }
+
+    document.getElementById('goBtn').onclick=start;
+    document.getElementById('resetBtn').onclick=newRound;
+    document.getElementById('againBtn').onclick=()=>{ document.getElementById('end').classList.add('hidden'); document.getElementById('game').classList.remove('hidden'); newRound(); };
+  </script>
+</body>
+</html>
